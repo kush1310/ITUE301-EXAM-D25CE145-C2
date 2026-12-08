@@ -45,6 +45,7 @@ const INITIAL_HUBS = [
 async function seedDatabase() {
   const agentPassword = process.env.SEED_AGENT_PASSWORD;
   const customerPassword = process.env.SEED_CUSTOMER_PASSWORD;
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
 
   if (!agentPassword || !customerPassword) {
     throw new Error(
@@ -93,6 +94,23 @@ async function seedDatabase() {
     },
     { upsert: true, new: true, runValidators: true }
   );
+
+  if (adminPassword) {
+    const adminPasswordHash = await bcrypt.hash(adminPassword, saltRounds);
+    await Customer.findOneAndUpdate(
+      { email: 'admin@swiftparcel.in' },
+      {
+        $setOnInsert: {
+          name: 'SwiftParcel Operations Admin',
+          email: 'admin@swiftparcel.in',
+          password: adminPasswordHash,
+          phone: '9876509999',
+          role: 'admin',
+        },
+      },
+      { upsert: true, new: true, runValidators: true }
+    );
+  }
 
   const hubCount = await Hub.countDocuments();
   console.log(`[SEED] Seed completed successfully. Total hubs in database: ${hubCount}`);

@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
   CheckCircle2,
   Clock,
-  Loader2,
   MapPin,
   PackageSearch,
   Search,
@@ -11,23 +10,27 @@ import {
   Truck,
 } from 'lucide-react';
 import NavBar from '../components/NavBar';
+import { PanelSkeletonBlock } from '../components/SkeletonLoader';
 import { useAuth } from '../context/AuthContext';
 import { API_V1_URL } from '../utils/apiConfig';
 
 const STATUS_BADGE_MAP = {
-  booked: 'bg-blue-100 text-blue-800 border-blue-200',
-  'in-transit': 'bg-orange-100 text-orange-800 border-orange-200',
-  'out-for-delivery': 'bg-purple-100 text-purple-800 border-purple-200',
-  delivered: 'bg-green-100 text-green-800 border-green-200',
-  cancelled: 'bg-gray-100 text-gray-700 border-gray-300',
+  booked: 'bg-blue-100 text-blue-900 border-blue-700',
+  'in-transit': 'bg-orange-100 text-orange-900 border-orange-700',
+  'out-for-delivery': 'bg-purple-100 text-purple-900 border-purple-700',
+  delivered: 'bg-green-100 text-green-900 border-green-700',
+  cancelled: 'bg-gray-200 text-gray-800 border-gray-600',
 };
+
+const STEPPER_STEPS = ['booked', 'in-transit', 'out-for-delivery', 'delivered'];
 
 /**
  * TrackParcelPage
  *
- * Public AWB shipment tracking portal at '/track' and '/track/:trackingId'.
- * Queries GET /api/v1/parcels/track/:trackingId without exposing customer PII
- * and renders a chronological milestone timeline plus optional ePOD details.
+ * Public AWB shipment tracking console at '/track' and '/track/:trackingId'.
+ * Queries GET /api/v1/parcels/track/:trackingId without exposing customer PII,
+ * displays a 4-stage Delhivery-style horizontal milestone bar, and renders
+ * the chronological scan ledger plus optional ePOD confirmation.
  *
  * @returns {JSX.Element}
  */
@@ -101,22 +104,21 @@ export default function TrackParcelPage() {
     navigate(`/track/${encodeURIComponent(cleaned)}`);
   }
 
+  const activeStepIndex = shipment ? STEPPER_STEPS.indexOf(shipment.status) : -1;
+
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-[100dvh]">
       {token ? (
         <NavBar />
       ) : (
-        <header className="border-b border-slate-200 bg-white">
-          <div className="mx-auto flex max-w-5xl items-center justify-between px-4 py-3 sm:px-6">
-            <Link
-              to="/"
-              className="text-xl font-extrabold tracking-tight text-slate-900"
-            >
-              Swift<span className="text-indigo-600">Parcel</span>
+        <header className="sticky top-0 z-[100] border-b-2 border-ink bg-paper/95 backdrop-blur-sm">
+          <div className="mx-auto flex max-w-[1280px] items-center justify-between px-6 py-3.5">
+            <Link to="/" className="cursor-pointer text-xl font-bold tracking-tight text-ink">
+              Swift<span className="text-burnt-orange">Parcel</span>
             </Link>
             <Link
               to="/"
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              className="cursor-pointer rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper transition-colors hover:bg-burnt-orange"
             >
               Sign In
             </Link>
@@ -124,134 +126,184 @@ export default function TrackParcelPage() {
         </header>
       )}
 
-      <main className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
-        <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-          <div className="flex items-center gap-2.5">
-            <PackageSearch className="h-6 w-6 text-indigo-600" aria-hidden="true" />
-            <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">
-              Track Your Parcel
+      <main className="mx-auto max-w-[1280px] space-y-8 px-6 py-8">
+        <section className="zine-card-elevated animate-entry grid grid-cols-1 gap-6 p-6 lg:grid-cols-12">
+          <div className="lg:col-span-5">
+            <p className="text-xs font-bold uppercase tracking-widest text-burnt-orange">
+              Public Waybill Lookup
+            </p>
+            <h1 className="mt-1 flex items-center gap-2 text-3xl font-bold text-ink">
+              <PackageSearch className="h-7 w-7 text-burnt-orange" aria-hidden="true" />
+              <span>Track Your Parcel</span>
             </h1>
+            <p className="mt-1.5 text-sm text-concrete">
+              Enter any SwiftParcel tracking number (e.g. SP...) to inspect live hub scans.
+            </p>
           </div>
-          <p className="mt-1 text-sm text-slate-600">
-            Enter your SwiftParcel tracking ID (e.g., SP...) to view real-time hub scans and
-            delivery milestones.
-          </p>
 
-          <form onSubmit={handleSearchSubmit} className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <form
+            onSubmit={handleSearchSubmit}
+            className="flex flex-col justify-center gap-3 sm:flex-row sm:items-center lg:col-span-7"
+          >
             <div className="relative flex-1">
               <Search
-                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-concrete"
                 aria-hidden="true"
               />
               <input
                 type="text"
                 required
+                aria-label="Tracking ID"
                 value={queryId}
                 onChange={(event) => setQueryId(event.target.value)}
                 placeholder="Enter tracking ID (e.g. SP17967...)"
-                className="w-full rounded-xl border border-slate-300 bg-white py-2.5 pl-10 pr-3.5 font-mono text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                className="w-full rounded-lg border border-ink bg-paper py-3 pl-10 pr-3.5 text-sm font-bold text-ink placeholder-concrete focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue focus-visible:ring-offset-2"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700 disabled:opacity-60"
+              className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg bg-ink px-6 py-3 text-sm font-semibold text-paper transition-all duration-200 hover:bg-burnt-orange active:-translate-y-px disabled:opacity-60"
             >
               <span>Track Shipment</span>
             </button>
           </form>
         </section>
 
-        {loading && (
-          <div className="flex items-center justify-center gap-2 rounded-2xl border border-slate-200 bg-white p-12 text-sm text-slate-600">
-            <Loader2 className="h-5 w-5 animate-spin text-indigo-600" aria-hidden="true" />
-            <span>Looking up shipment milestones...</span>
-          </div>
-        )}
+        {loading && <PanelSkeletonBlock rows={4} />}
 
         {!loading && error && (
           <div
             role="alert"
-            className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-5 text-sm font-semibold text-rose-800"
+            className="zine-card flex items-center gap-2.5 border-muted-red bg-muted-red/10 p-5 text-sm font-bold text-muted-red"
           >
-            <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+            <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         {!loading && !error && shipment && (
-          <section className="space-y-6 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <div className="flex flex-wrap items-start justify-between gap-4 border-b border-slate-100 pb-5">
-              <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Tracking Number
-                </p>
-                <p className="mt-0.5 font-mono text-lg font-bold text-slate-900">
-                  {shipment.trackingId}
-                </p>
-                <p className="mt-1 flex items-center gap-1.5 text-sm text-slate-600">
-                  <MapPin className="h-4 w-4 text-slate-400" aria-hidden="true" />
-                  <span>
-                    {shipment.originHub ? `${shipment.originHub.city} (${shipment.originHub.name})` : 'Origin Hub'}{' '}
-                    → {shipment.destinationCity} ({shipment.weightKg} kg, {shipment.serviceType})
-                  </span>
-                </p>
-              </div>
-
-              <span
-                className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold capitalize ${
-                  STATUS_BADGE_MAP[shipment.status] || 'bg-gray-100 text-gray-700 border-gray-300'
-                }`}
-              >
-                {shipment.status}
-              </span>
-            </div>
-
-            {shipment.deliveryProof && (
-              <div className="flex items-start gap-2.5 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
-                <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" aria-hidden="true" />
+          <div className="animate-entry grid grid-cols-1 gap-6 lg:grid-cols-12">
+            <section className="zine-card space-y-6 p-6 lg:col-span-8">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-ink/25 pb-5">
                 <div>
-                  <p className="font-bold">Electronic Proof of Delivery (ePOD)</p>
-                  <p className="text-xs text-emerald-800">
-                    {shipment.deliveryProof.receiverName
-                      ? `Received by ${shipment.deliveryProof.receiverName}. `
-                      : ''}
-                    {shipment.deliveryProof.deliveryNotes || 'Handover verified by delivery agent.'}
+                  <p className="text-xs font-bold uppercase tracking-widest text-concrete">
+                    Waybill Number
+                  </p>
+                  <p className="mt-0.5 text-xl font-bold text-ink">{shipment.trackingId}</p>
+                  <p className="mt-1 flex items-center gap-1.5 text-sm text-ink/85">
+                    <MapPin className="h-4 w-4 text-burnt-orange" aria-hidden="true" />
+                    <span>
+                      {shipment.originHub
+                        ? `${shipment.originHub.city} (${shipment.originHub.name})`
+                        : 'Origin Hub'}{' '}
+                      → {shipment.destinationCity}
+                    </span>
                   </p>
                 </div>
-              </div>
-            )}
 
-            <div>
-              <h2 className="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
-                <Truck className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-                <span>Shipment Milestone Timeline</span>
-              </h2>
-              <ol className="relative space-y-5 border-l-2 border-indigo-100 pl-6">
-                {shipment.timeline.map((event, idx) => (
-                  <li key={`${event.status}-${idx}`} className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="absolute -left-[31px] top-1 h-3.5 w-3.5 rounded-full border-2 border-white bg-indigo-600 shadow-xs"
-                    />
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-sm font-bold capitalize text-slate-900">
-                        {event.status}
-                      </span>
-                      <span className="flex items-center gap-1 text-xs text-slate-500">
-                        <Clock className="h-3 w-3" aria-hidden="true" />
-                        {new Date(event.createdAt).toLocaleString()}
-                      </span>
-                    </div>
-                    <p className="mt-0.5 text-sm font-medium text-slate-700">{event.location}</p>
-                    {event.remarks && (
-                      <p className="mt-0.5 text-xs text-slate-500">{event.remarks}</p>
-                    )}
-                  </li>
-                ))}
-              </ol>
-            </div>
-          </section>
+                <span
+                  className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-bold uppercase tracking-wider ${
+                    STATUS_BADGE_MAP[shipment.status] || 'bg-gray-200 text-gray-800 border-gray-600'
+                  }`}
+                >
+                  {shipment.status}
+                </span>
+              </div>
+
+              {shipment.status !== 'cancelled' && (
+                <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                  {STEPPER_STEPS.map((stepName, index) => {
+                    const isCompleted = activeStepIndex >= index;
+                    return (
+                      <div
+                        key={stepName}
+                        className={`rounded-lg border p-3 text-xs transition-colors ${
+                          isCompleted
+                            ? 'border-ink bg-ink text-paper'
+                            : 'border-ink/25 bg-paper text-concrete'
+                        }`}
+                      >
+                        <p className="font-bold uppercase tracking-wider">0{index + 1}</p>
+                        <p className="mt-1 font-bold capitalize">{stepName}</p>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              <div>
+                <h2 className="mb-4 flex items-center gap-2 text-lg font-bold text-ink">
+                  <Truck className="h-5 w-5 text-burnt-orange" aria-hidden="true" />
+                  <span>Scan Ledger Timeline</span>
+                </h2>
+                <ol className="relative space-y-5 border-l-2 border-ink/35 pl-6">
+                  {shipment.timeline.map((event, idx) => (
+                    <li key={`${event.status}-${idx}`} className="relative">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-[31px] top-1 h-3.5 w-3.5 rounded-full border-2 border-paper bg-burnt-orange"
+                      />
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-sm font-bold uppercase tracking-wide text-ink">
+                          {event.status}
+                        </span>
+                        <span className="flex items-center gap-1 text-xs text-concrete">
+                          <Clock className="h-3 w-3" aria-hidden="true" />
+                          {new Date(event.createdAt).toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-sm font-semibold text-ink/90">{event.location}</p>
+                      {event.remarks && (
+                        <p className="mt-0.5 text-xs text-concrete">{event.remarks}</p>
+                      )}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            </section>
+
+            <aside className="space-y-5 lg:col-span-4">
+              <div className="duct-tape zine-card p-5">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-ink">
+                  Consignment Specs
+                </h2>
+                <dl className="mt-3 space-y-2.5 text-xs">
+                  <div className="flex justify-between">
+                    <dt className="text-concrete">Weight</dt>
+                    <dd className="font-bold text-ink">{shipment.weightKg} kg</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-concrete">Service Tier</dt>
+                    <dd className="font-bold uppercase text-ink">{shipment.serviceType}</dd>
+                  </div>
+                  <div className="flex justify-between">
+                    <dt className="text-concrete">Destination</dt>
+                    <dd className="font-bold text-ink">{shipment.destinationCity}</dd>
+                  </div>
+                </dl>
+              </div>
+
+              {shipment.deliveryProof && (
+                <div className="zine-stamp bg-olive-drab/15 p-5 text-ink">
+                  <div className="flex items-center gap-2 text-sm font-bold text-olive-drab">
+                    <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                    <span>ePOD Verified</span>
+                  </div>
+                  <p className="mt-2 text-xs text-ink">
+                    {shipment.deliveryProof.receiverName
+                      ? `Received by: ${shipment.deliveryProof.receiverName}`
+                      : 'Delivery confirmed by agent.'}
+                  </p>
+                  {shipment.deliveryProof.deliveryNotes && (
+                    <p className="mt-1 text-xs text-concrete">
+                      Note: {shipment.deliveryProof.deliveryNotes}
+                    </p>
+                  )}
+                </div>
+              )}
+            </aside>
+          </div>
         )}
       </main>
     </div>

@@ -4,13 +4,13 @@ import {
   BarChart3,
   Building2,
   IndianRupee,
-  Loader2,
   Package,
   PlusCircle,
   ShieldAlert,
   Users,
 } from 'lucide-react';
 import NavBar from '../components/NavBar';
+import { PanelSkeletonBlock } from '../components/SkeletonLoader';
 import { useAuth } from '../context/AuthContext';
 import { API_V1_URL } from '../utils/apiConfig';
 
@@ -18,9 +18,9 @@ import { API_V1_URL } from '../utils/apiConfig';
  * AdminPanel
  *
  * Lazy-loaded Control Tower page at '/admin' restricted strictly to role
- * 'admin'. Displays aggregate shipment KPIs, status distribution, a hub
- * creation form that invalidates backend node-cache, and RBAC user role
- * administration.
+ * 'admin'. Displays aggregate shipment KPIs in asymmetric bento spans (never
+ * equal 3-column feature grids), status distribution, hub creation with cache
+ * invalidation, and RBAC user role administration.
  *
  * @returns {JSX.Element}
  */
@@ -192,163 +192,184 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-[100dvh]">
       <NavBar />
 
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-            Admin Control Tower
-          </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Monitor courier network metrics, onboard regional hubs, and manage user RBAC roles.
+      <main className="mx-auto max-w-[1280px] space-y-8 px-6 py-8">
+        <div className="animate-entry border-b-2 border-ink pb-5">
+          <p className="text-xs font-bold uppercase tracking-widest text-burnt-orange">
+            Network Command Ledger
+          </p>
+          <h1 className="mt-1 text-4xl font-bold text-ink">Admin Control Tower</h1>
+          <p className="mt-1.5 text-sm text-concrete">
+            Monitor courier volume, onboard regional dispatch hubs, and assign RBAC user roles.
           </p>
         </div>
 
         {feedback && (
           <div
             role="status"
-            className="rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-medium text-indigo-900"
+            className="zine-stamp bg-dirty-yellow/25 px-4 py-3 text-sm font-bold text-ink"
           >
             {feedback}
           </div>
         )}
 
-        {loading && (
-          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
-            <Loader2 className="h-5 w-5 animate-spin text-indigo-600" aria-hidden="true" />
-            <span>Loading network analytics...</span>
-          </div>
-        )}
+        {loading && <PanelSkeletonBlock rows={5} />}
 
         {!loading && error && (
           <div
             role="alert"
-            className="flex items-center gap-2 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-800"
+            className="zine-card flex items-center gap-2 border-muted-red bg-muted-red/10 p-6 text-sm font-bold text-muted-red"
           >
-            <ShieldAlert className="h-5 w-5 text-rose-600" aria-hidden="true" />
+            <ShieldAlert className="h-5 w-5" aria-hidden="true" />
             <span>{error}</span>
           </div>
         )}
 
         {!loading && !error && stats && (
           <>
-            <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                  <span>Total Shipments</span>
-                  <Package className="h-4 w-4 text-indigo-600" aria-hidden="true" />
-                </div>
-                <p className="mt-2 font-mono text-2xl font-extrabold text-slate-900">
-                  {stats.totalParcels}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
+            <section className="animate-entry grid grid-cols-1 gap-5 md:grid-cols-12">
+              <div className="zine-card-elevated bg-ink p-5 text-paper md:col-span-5">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-dirty-yellow">
                   <span>Active Revenue</span>
-                  <IndianRupee className="h-4 w-4 text-emerald-600" aria-hidden="true" />
+                  <IndianRupee className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <p className="mt-2 font-mono text-2xl font-extrabold text-emerald-700">
-                  ₹{stats.totalRevenue}
+                <p className="mt-2 text-3xl font-bold text-paper">₹{stats.totalRevenue}</p>
+              </div>
+
+              <div className="zine-card p-5 md:col-span-3">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-concrete">
+                  <span>Shipments</span>
+                  <Package className="h-4 w-4 text-burnt-orange" aria-hidden="true" />
+                </div>
+                <p className="mt-2 text-2xl font-bold text-ink">{stats.totalParcels}</p>
+              </div>
+
+              <div className="zine-card p-5 md:col-span-2">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-concrete">
+                  <span>Hubs</span>
+                  <Building2 className="h-4 w-4 text-olive-drab" aria-hidden="true" />
+                </div>
+                <p className="mt-2 text-2xl font-bold text-ink">
+                  {stats.hubs.operational}/{stats.hubs.total}
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                  <span>Operational Hubs</span>
-                  <Building2 className="h-4 w-4 text-sky-600" aria-hidden="true" />
+              <div className="zine-card p-5 md:col-span-2">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-concrete">
+                  <span>Accounts</span>
+                  <Users className="h-4 w-4 text-denim-blue" aria-hidden="true" />
                 </div>
-                <p className="mt-2 font-mono text-2xl font-extrabold text-slate-900">
-                  {stats.hubs.operational} / {stats.hubs.total}
-                </p>
-              </div>
-
-              <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-                <div className="flex items-center justify-between text-xs font-semibold uppercase text-slate-500">
-                  <span>Registered Accounts</span>
-                  <Users className="h-4 w-4 text-purple-600" aria-hidden="true" />
-                </div>
-                <p className="mt-2 font-mono text-2xl font-extrabold text-slate-900">
+                <p className="mt-2 text-2xl font-bold text-ink">
                   {stats.users.customer + stats.users.agent + stats.users.admin}
                 </p>
               </div>
             </section>
 
-            <div className="grid gap-6 lg:grid-cols-3">
-              <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-                <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-                  <PlusCircle className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+            <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+              <section className="zine-card space-y-5 p-6 lg:col-span-5">
+                <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+                  <PlusCircle className="h-5 w-5 text-burnt-orange" aria-hidden="true" />
                   <span>Onboard New Hub</span>
                 </h2>
                 <form onSubmit={handleCreateHub} className="space-y-3">
-                  <input
-                    type="text"
-                    required
-                    value={hubName}
-                    onChange={(event) => setHubName(event.target.value)}
-                    placeholder="Hub Name (e.g., Rajkot Sorting Hub)"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    required
-                    value={hubCity}
-                    onChange={(event) => setHubCity(event.target.value)}
-                    placeholder="City (e.g., Rajkot)"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
-                  />
-                  <input
-                    type="text"
-                    required
-                    pattern="[0-9]{6}"
-                    value={hubPincode}
-                    onChange={(event) => setHubPincode(event.target.value)}
-                    placeholder="6-Digit Pincode (e.g., 360001)"
-                    className="w-full rounded-xl border border-slate-300 px-3.5 py-2 font-mono text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
-                  />
+                  <div>
+                    <label
+                      htmlFor="hub-name"
+                      className="block text-xs font-bold uppercase tracking-wider text-ink"
+                    >
+                      Hub Name
+                    </label>
+                    <input
+                      id="hub-name"
+                      type="text"
+                      required
+                      value={hubName}
+                      onChange={(event) => setHubName(event.target.value)}
+                      placeholder="Rajkot Sorting Hub"
+                      className="mt-1 w-full rounded-lg border border-ink bg-paper px-3.5 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="hub-city"
+                      className="block text-xs font-bold uppercase tracking-wider text-ink"
+                    >
+                      City
+                    </label>
+                    <input
+                      id="hub-city"
+                      type="text"
+                      required
+                      value={hubCity}
+                      onChange={(event) => setHubCity(event.target.value)}
+                      placeholder="Rajkot"
+                      className="mt-1 w-full rounded-lg border border-ink bg-paper px-3.5 py-2 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue"
+                    />
+                  </div>
+                  <div>
+                    <label
+                      htmlFor="hub-pincode"
+                      className="block text-xs font-bold uppercase tracking-wider text-ink"
+                    >
+                      6-Digit Pincode
+                    </label>
+                    <input
+                      id="hub-pincode"
+                      type="text"
+                      required
+                      pattern="[0-9]{6}"
+                      value={hubPincode}
+                      onChange={(event) => setHubPincode(event.target.value)}
+                      placeholder="360001"
+                      className="mt-1 w-full rounded-lg border border-ink bg-paper px-3.5 py-2 text-sm font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue"
+                    />
+                  </div>
                   <button
                     type="submit"
                     disabled={creatingHub}
-                    className="w-full rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"
+                    className="w-full cursor-pointer rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-burnt-orange disabled:opacity-60"
                   >
                     {creatingHub ? 'Creating...' : 'Add Hub'}
                   </button>
                 </form>
 
-                <div className="border-t border-slate-100 pt-4">
-                  <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-500">
-                    <BarChart3 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Status Distribution
+                <div className="torn-divider pt-4">
+                  <h3 className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-concrete">
+                    <BarChart3 className="h-3.5 w-3.5 text-burnt-orange" aria-hidden="true" />
+                    <span>Status Distribution</span>
                   </h3>
-                  <div className="mt-2 space-y-1.5 text-xs">
+                  <div className="mt-2.5 space-y-1.5 text-xs">
                     {Object.entries(stats.statusBreakdown).map(([label, count]) => (
                       <div key={label} className="flex justify-between">
-                        <span className="capitalize text-slate-600">{label}</span>
-                        <span className="font-mono font-bold text-slate-900">{count}</span>
+                        <span className="font-semibold capitalize text-ink">{label}</span>
+                        <span className="font-bold text-burnt-orange">{count}</span>
                       </div>
                     ))}
                   </div>
                 </div>
               </section>
 
-              <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2">
-                <h2 className="mb-4 text-lg font-bold text-slate-900">User Role Management</h2>
-                <div className="space-y-2.5">
+              <section className="zine-card p-6 lg:col-span-7">
+                <h2 className="mb-4 border-b border-ink/25 pb-3 text-lg font-bold text-ink">
+                  User Role Management
+                </h2>
+                <div className="space-y-3">
                   {users.map((user) => (
                     <div
                       key={user._id}
-                      className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5"
+                      className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-ink bg-paper p-3.5"
                     >
                       <div>
-                        <p className="text-sm font-semibold text-slate-900">{user.name}</p>
-                        <p className="text-xs text-slate-500">{user.email}</p>
+                        <p className="text-sm font-bold text-ink">{user.name}</p>
+                        <p className="text-xs text-concrete">{user.email}</p>
                       </div>
                       <select
                         aria-label={`Role for ${user.email}`}
                         value={user.role}
                         onChange={(event) => handleRoleChange(user._id, event.target.value)}
-                        className="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold capitalize text-slate-800 focus:border-indigo-500 focus:outline-none"
+                        className="cursor-pointer rounded-lg border border-ink bg-paper-light px-2.5 py-1.5 text-xs font-bold capitalize text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue"
                       >
                         <option value="customer">customer</option>
                         <option value="agent">agent</option>

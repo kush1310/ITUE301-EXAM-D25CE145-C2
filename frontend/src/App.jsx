@@ -50,7 +50,7 @@ export default function App() {
               <ProtectedRoute requiredRole="agent">
                 <Suspense
                   fallback={
-                    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-600">
+                    <div className="flex min-h-[100dvh] items-center justify-center bg-paper text-sm font-bold text-ink">
                       Loading agent tools...
                     </div>
                   }
@@ -66,7 +66,7 @@ export default function App() {
               <ProtectedRoute requiredRole="admin">
                 <Suspense
                   fallback={
-                    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-600">
+                    <div className="flex min-h-[100dvh] items-center justify-center bg-paper text-sm font-bold text-ink">
                       Loading admin control tower...
                     </div>
                   }

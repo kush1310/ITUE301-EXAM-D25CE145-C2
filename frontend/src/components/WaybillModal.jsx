@@ -4,7 +4,7 @@ import { Printer, X } from 'lucide-react';
  * generateBarcodeWidths
  *
  * Deterministically converts a trackingId string into alternating bar widths
- * for rendering a crisp vector SVG barcode without relying on external libraries.
+ * for rendering a vector SVG barcode without relying on external libraries.
  *
  * @param   {string}   trackingId - Parcel tracking identifier.
  * @returns {number[]}            - Array of bar widths in SVG viewBox units.
@@ -24,9 +24,8 @@ function generateBarcodeWidths(trackingId) {
 /**
  * WaybillModal
  *
- * Printable Air Waybill (AWB) shipping label and tariff receipt dialog for
- * any booked parcel. Uses client-side parcel metadata only and invokes
- * window.print() for thermal/desktop printing.
+ * Printable Air Waybill (AWB) shipping label and tariff receipt dialog
+ * rendered on the z-[300] modal layer. Uses client-side parcel metadata only.
  *
  * @param   {Object}      props         - Component props.
  * @param   {Object|null} props.parcel  - Parcel object to display; null closes modal.
@@ -60,7 +59,7 @@ export default function WaybillModal({ parcel, onClose }) {
         y={4}
         width={width}
         height={40}
-        fill="#0f172a"
+        fill="#2E2E2E"
       />
     );
   });
@@ -70,39 +69,39 @@ export default function WaybillModal({ parcel, onClose }) {
       role="dialog"
       aria-modal="true"
       aria-labelledby="waybill-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[300] flex items-center justify-center bg-ink/70 p-4 backdrop-blur-xs"
     >
-      <div className="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4 print:hidden">
-          <h2 id="waybill-modal-title" className="text-lg font-bold text-slate-900">
+      <div className="zine-card-elevated w-full max-w-lg p-6">
+        <div className="flex items-center justify-between border-b border-ink/25 pb-4 print:hidden">
+          <h2 id="waybill-modal-title" className="text-lg font-bold text-ink">
             Air Waybill &amp; Tariff Receipt
           </h2>
           <button
             type="button"
             aria-label="Close waybill dialog"
             onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 transition-colors hover:bg-slate-100 hover:text-slate-700"
+            className="cursor-pointer rounded-lg border border-transparent p-1.5 text-ink/70 transition-colors hover:border-ink/30 hover:bg-paper-dark hover:text-ink"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </div>
 
-        <div className="mt-4 space-y-4 rounded-xl border-2 border-dashed border-slate-300 bg-white p-5">
-          <div className="flex items-start justify-between border-b border-slate-200 pb-3">
+        <div className="zine-stamp mt-4 space-y-4 bg-paper p-5">
+          <div className="flex items-start justify-between border-b border-ink/25 pb-3">
             <div>
-              <p className="text-xl font-extrabold tracking-tight text-slate-900">
-                Swift<span className="text-indigo-600">Parcel</span>
+              <p className="text-xl font-bold tracking-tight text-ink">
+                Swift<span className="text-burnt-orange">Parcel</span>
               </p>
-              <p className="text-[11px] font-semibold uppercase tracking-widest text-slate-500">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-concrete">
                 Regional Courier Waybill
               </p>
             </div>
-            <span className="rounded-md border border-slate-900 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-slate-900">
+            <span className="rounded border-2 border-ink bg-dirty-yellow/35 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink">
               {parcel.serviceType}
             </span>
           </div>
 
-          <div className="flex flex-col items-center rounded-lg bg-slate-50 py-3">
+          <div className="flex flex-col items-center rounded border border-ink/25 bg-paper-light py-3">
             <svg
               viewBox={`0 0 ${Math.max(cursorX + 4, 120)} 48`}
               className="h-12 w-full max-w-xs"
@@ -111,48 +110,48 @@ export default function WaybillModal({ parcel, onClose }) {
             >
               {barcodeRects}
             </svg>
-            <p className="mt-1 font-mono text-sm font-bold tracking-widest text-slate-900">
+            <p className="mt-1 text-sm font-bold tracking-widest text-ink">
               {parcel.trackingId}
             </p>
           </div>
 
           <dl className="grid grid-cols-2 gap-3 text-xs">
             <div>
-              <dt className="font-semibold uppercase text-slate-500">Origin Hub</dt>
-              <dd className="mt-0.5 font-semibold text-slate-900">{originLabel}</dd>
+              <dt className="font-bold uppercase text-concrete">Origin Hub</dt>
+              <dd className="mt-0.5 font-bold text-ink">{originLabel}</dd>
             </div>
             <div>
-              <dt className="font-semibold uppercase text-slate-500">Destination City</dt>
-              <dd className="mt-0.5 font-semibold text-slate-900">{parcel.destinationCity}</dd>
+              <dt className="font-bold uppercase text-concrete">Destination City</dt>
+              <dd className="mt-0.5 font-bold text-ink">{parcel.destinationCity}</dd>
             </div>
             <div>
-              <dt className="font-semibold uppercase text-slate-500">Weight</dt>
-              <dd className="mt-0.5 font-semibold text-slate-900">{parcel.weightKg} kg</dd>
+              <dt className="font-bold uppercase text-concrete">Weight</dt>
+              <dd className="mt-0.5 font-bold text-ink">{parcel.weightKg} kg</dd>
             </div>
             <div>
-              <dt className="font-semibold uppercase text-slate-500">Status</dt>
-              <dd className="mt-0.5 font-semibold capitalize text-slate-900">{parcel.status}</dd>
+              <dt className="font-bold uppercase text-concrete">Status</dt>
+              <dd className="mt-0.5 font-bold uppercase text-ink">{parcel.status}</dd>
             </div>
           </dl>
 
-          <div className="rounded-lg bg-slate-50 p-3 text-xs text-slate-700">
+          <div className="torn-divider pt-3 text-xs text-ink">
             <div className="flex justify-between">
               <span>Base Dispatch Fee</span>
-              <span className="font-mono">₹50</span>
+              <span className="font-bold">₹50</span>
             </div>
             <div className="mt-1 flex justify-between">
               <span>Weight Tariff ({parcel.weightKg} kg × ₹20)</span>
-              <span className="font-mono">₹{weightFee}</span>
+              <span className="font-bold">₹{weightFee}</span>
             </div>
             {parcel.serviceType === 'express' && (
-              <div className="mt-1 flex justify-between text-indigo-700">
-                <span>Express Priority Multiplier (1.5× on ₹{basePlusWeight})</span>
-                <span className="font-mono">Applied</span>
+              <div className="mt-1 flex justify-between text-burnt-orange">
+                <span>Express Multiplier (1.5× on ₹{basePlusWeight})</span>
+                <span className="font-bold">Applied</span>
               </div>
             )}
-            <div className="mt-2 flex justify-between border-t border-slate-200 pt-2 text-sm font-bold text-slate-900">
+            <div className="mt-2 flex justify-between border-t border-ink/30 pt-2 text-sm font-bold">
               <span>Total Charged</span>
-              <span className="font-mono">₹{parcel.charge}</span>
+              <span>₹{parcel.charge}</span>
             </div>
           </div>
         </div>
@@ -161,14 +160,14 @@ export default function WaybillModal({ parcel, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+            className="cursor-pointer rounded-lg border-[1.5px] border-ink bg-paper-light px-4 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper-dark"
           >
             Close
           </button>
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper transition-all duration-200 hover:bg-burnt-orange active:-translate-y-px"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
             <span>Print Waybill</span>

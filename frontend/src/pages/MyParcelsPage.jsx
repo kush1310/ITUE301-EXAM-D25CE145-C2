@@ -4,7 +4,6 @@ import {
   ArrowUpDown,
   Download,
   Filter,
-  Loader2,
   PackageOpen,
   PlusCircle,
   Printer,
@@ -14,6 +13,7 @@ import {
 } from 'lucide-react';
 import NavBar from '../components/NavBar';
 import ParcelCard from '../components/ParcelCard';
+import { ParcelSkeletonGrid } from '../components/SkeletonLoader';
 import WaybillModal from '../components/WaybillModal';
 import { useAuth } from '../context/AuthContext';
 import { API_V1_URL } from '../utils/apiConfig';
@@ -48,9 +48,9 @@ function escapeCsvCell(value) {
  *
  * Protected customer shipment dashboard at '/my-parcels'. Fetches the
  * logged-in customer's parcels from GET /api/v1/parcels/my inside useEffect,
- * maintains parcels/loading/error states, handles 401 by logging out and
- * redirecting to '/', supports client-side status filtering, search, sorting,
- * CSV export, timeline links, and printable waybills without extra API calls.
+ * renders dimension-matched shimmer skeletons while loading, surfaces the exact
+ * failure banner on error, handles 401 by logging out and redirecting to '/',
+ * and displays parcels in an asymmetric staggered 12-column manifest grid.
  *
  * @returns {JSX.Element}
  */
@@ -183,6 +183,11 @@ export default function MyParcelsPage() {
       return 0;
     });
 
+  const activeCount = parcels.filter((item) =>
+    ['booked', 'in-transit', 'out-for-delivery'].includes(item.status)
+  ).length;
+  const deliveredCount = parcels.filter((item) => item.status === 'delivered').length;
+
   /**
    * handleExportCsv
    *
@@ -192,7 +197,14 @@ export default function MyParcelsPage() {
    * @returns {void}
    */
   function handleExportCsv() {
-    const headers = ['Tracking ID', 'Destination City', 'Weight (kg)', 'Service Type', 'Status', 'Charge (INR)'];
+    const headers = [
+      'Tracking ID',
+      'Destination City',
+      'Weight (kg)',
+      'Service Type',
+      'Status',
+      'Charge (INR)',
+    ];
     const rows = filteredParcels.map((parcel) =>
       [
         parcel.trackingId,
@@ -219,24 +231,42 @@ export default function MyParcelsPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-[100dvh]">
       <NavBar />
 
-      <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
-              My Parcels
-            </h1>
-            <p className="mt-1 text-sm text-slate-600">
-              Track live delivery status across all your booked shipments.
+      <main className="mx-auto max-w-[1280px] px-6 py-8">
+        <div className="animate-entry mb-8 grid grid-cols-1 items-end gap-6 border-b-2 border-ink pb-6 lg:grid-cols-12">
+          <div className="lg:col-span-7">
+            <p className="text-xs font-bold uppercase tracking-widest text-burnt-orange">
+              Customer Dispatch Ledger
+            </p>
+            <h1 className="mt-1 text-4xl font-bold text-ink">My Parcels</h1>
+            <p className="mt-1.5 text-sm text-concrete">
+              Filter live shipments client-side, inspect scan timelines, or print shipping waybills.
             </p>
           </div>
 
+          <div className="grid grid-cols-2 gap-3 lg:col-span-5">
+            <div className="zine-card px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-concrete">
+                Active In Pipeline
+              </p>
+              <p className="mt-1 text-2xl font-bold text-denim-blue">{activeCount}</p>
+            </div>
+            <div className="zine-card px-4 py-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-concrete">
+                Delivered Total
+              </p>
+              <p className="mt-1 text-2xl font-bold text-olive-drab">{deliveredCount}</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2.5">
             <div className="relative">
               <Search
-                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-concrete"
                 aria-hidden="true"
               />
               <input
@@ -245,12 +275,12 @@ export default function MyParcelsPage() {
                 value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)}
                 placeholder="Search ID or city..."
-                className="w-44 rounded-xl border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 shadow-xs focus:border-indigo-500 focus:outline-none sm:w-52"
+                className="w-52 rounded-lg border border-ink bg-paper-light py-2 pl-9 pr-3 text-sm text-ink placeholder-concrete focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue focus-visible:ring-offset-2"
               />
             </div>
 
-            <div className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs">
-              <Filter className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            <div className="flex items-center gap-2 rounded-lg border border-ink bg-paper-light px-3 py-2">
+              <Filter className="h-4 w-4 text-ink/70" aria-hidden="true" />
               <label htmlFor="parcel-status-filter" className="sr-only">
                 Filter by status
               </label>
@@ -258,7 +288,7 @@ export default function MyParcelsPage() {
                 id="parcel-status-filter"
                 value={statusFilter}
                 onChange={(event) => setStatusFilter(event.target.value)}
-                className="bg-transparent text-sm font-medium text-slate-700 focus:outline-none"
+                className="cursor-pointer bg-transparent text-sm font-semibold text-ink focus:outline-none"
               >
                 {FILTER_OPTIONS.map((optionValue) => (
                   <option key={optionValue} value={optionValue}>
@@ -268,37 +298,39 @@ export default function MyParcelsPage() {
               </select>
             </div>
 
-            <div className="flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 shadow-xs">
-              <ArrowUpDown className="h-4 w-4 text-slate-400" aria-hidden="true" />
+            <div className="flex items-center gap-1.5 rounded-lg border border-ink bg-paper-light px-3 py-2">
+              <ArrowUpDown className="h-4 w-4 text-ink/70" aria-hidden="true" />
               <select
                 aria-label="Sort parcels"
                 value={sortBy}
                 onChange={(event) => setSortBy(event.target.value)}
-                className="bg-transparent text-sm font-medium text-slate-700 focus:outline-none"
+                className="cursor-pointer bg-transparent text-sm font-semibold text-ink focus:outline-none"
               >
                 <option value="newest">Newest First</option>
                 <option value="charge-desc">Charge: High-Low</option>
                 <option value="weight-desc">Weight: High-Low</option>
               </select>
             </div>
+          </div>
 
+          <div className="flex flex-wrap items-center gap-2.5">
             {filteredParcels.length > 0 && (
               <button
                 type="button"
                 onClick={handleExportCsv}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs transition-colors hover:bg-slate-100"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-[1.5px] border-ink bg-paper-light px-3.5 py-2 text-sm font-semibold text-ink transition-colors hover:bg-paper-dark active:-translate-y-px"
               >
                 <Download className="h-4 w-4" aria-hidden="true" />
-                <span>CSV</span>
+                <span>Export CSV</span>
               </button>
             )}
 
             <Link
               to="/book"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition-colors hover:bg-indigo-700"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper transition-colors hover:bg-burnt-orange active:-translate-y-px"
             >
               <PlusCircle className="h-4 w-4" aria-hidden="true" />
-              Book Parcel
+              <span>Book Parcel</span>
             </Link>
           </div>
         </div>
@@ -306,79 +338,88 @@ export default function MyParcelsPage() {
         {actionError && (
           <div
             role="alert"
-            className="mb-5 flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 p-3.5 text-sm text-rose-800"
+            className="mb-5 flex items-start gap-2.5 rounded-lg border border-muted-red bg-muted-red/10 p-3.5 text-sm font-medium text-muted-red"
           >
-            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" aria-hidden="true" />
+            <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
             <span>{actionError}</span>
           </div>
         )}
 
-        {loading && (
-          <div
-            role="status"
-            className="flex flex-col items-center justify-center rounded-2xl border border-slate-200 bg-white py-16 text-slate-600"
-          >
-            <Loader2 className="h-8 w-8 animate-spin text-indigo-600" aria-hidden="true" />
-            <p className="mt-3 text-sm font-medium">Loading your parcels...</p>
-          </div>
-        )}
+        {loading && <ParcelSkeletonGrid count={4} />}
 
         {!loading && error && (
           <div
             role="alert"
-            className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-rose-800"
+            className="zine-card border-muted-red bg-muted-red/10 p-6 text-center text-muted-red"
           >
-            <p className="text-sm font-semibold">{error}</p>
+            <p className="text-sm font-bold">{error}</p>
           </div>
         )}
 
         {!loading && !error && filteredParcels.length === 0 && (
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-300 bg-white py-16 text-center">
-            <PackageOpen className="h-10 w-10 text-slate-400" aria-hidden="true" />
-            <h2 className="mt-3 text-base font-bold text-slate-900">No parcels found</h2>
-            <p className="mt-1 max-w-sm text-sm text-slate-500">
+          <div className="zine-stamp flex flex-col items-center justify-center bg-paper-light py-16 text-center">
+            <PackageOpen className="h-10 w-10 text-concrete" aria-hidden="true" />
+            <h2 className="mt-3 text-lg font-bold text-ink">No parcels found</h2>
+            <p className="mt-1 max-w-sm text-sm text-concrete">
               {statusFilter === 'All' && !normalizedSearch
                 ? 'You have not booked any shipments yet. Create your first parcel booking to see it here.'
                 : 'No parcels match your active filter or search query.'}
             </p>
+            <Link
+              to="/book"
+              className="mt-4 inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper hover:bg-burnt-orange"
+            >
+              <PlusCircle className="h-4 w-4" aria-hidden="true" />
+              <span>Book a Parcel</span>
+            </Link>
           </div>
         )}
 
         {!loading && !error && filteredParcels.length > 0 && (
           <section
             aria-label="Parcel List"
-            className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"
+            className="grid grid-cols-1 gap-6 md:grid-cols-12"
           >
-            {filteredParcels.map((parcel) => (
-              <div key={parcel._id} className="flex flex-col gap-2">
-                <ParcelCard
-                  trackingId={parcel.trackingId}
-                  destinationCity={parcel.destinationCity}
-                  weightKg={parcel.weightKg}
-                  serviceType={parcel.serviceType}
-                  status={parcel.status}
-                  charge={parcel.charge}
-                  onCancel={handleCancelParcel}
-                />
-                <div className="flex items-center justify-between gap-2 px-1">
-                  <Link
-                    to={`/track/${encodeURIComponent(parcel.trackingId)}`}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
-                  >
-                    <Route className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>View Timeline</span>
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setWaybillParcel(parcel)}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-slate-600 hover:text-slate-900 hover:underline"
-                  >
-                    <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Print Waybill</span>
-                  </button>
+            {filteredParcels.map((parcel, index) => {
+              const spanClass =
+                index % 4 === 0 || index % 4 === 3
+                  ? 'md:col-span-7'
+                  : 'md:col-span-5';
+              return (
+                <div
+                  key={parcel._id}
+                  style={{ animationDelay: `${Math.min(index, 6) * 80}ms` }}
+                  className={`${spanClass} animate-entry flex flex-col gap-2`}
+                >
+                  <ParcelCard
+                    trackingId={parcel.trackingId}
+                    destinationCity={parcel.destinationCity}
+                    weightKg={parcel.weightKg}
+                    serviceType={parcel.serviceType}
+                    status={parcel.status}
+                    charge={parcel.charge}
+                    onCancel={handleCancelParcel}
+                  />
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <Link
+                      to={`/track/${encodeURIComponent(parcel.trackingId)}`}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-denim-blue underline hover:text-burnt-orange"
+                    >
+                      <Route className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>View Timeline</span>
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => setWaybillParcel(parcel)}
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-ink underline hover:text-burnt-orange"
+                    >
+                      <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Print Waybill</span>
+                    </button>
+                  </div>
                 </div>
-              </div>
-            ))}
+              );
+            })}
           </section>
         )}
       </main>

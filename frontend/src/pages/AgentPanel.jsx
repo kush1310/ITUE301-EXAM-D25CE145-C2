@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Building2, CheckCircle2, Loader2, RefreshCw, ShieldAlert, Truck } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, RefreshCw, ShieldAlert, Truck } from 'lucide-react';
 import NavBar from '../components/NavBar';
+import { PanelSkeletonBlock } from '../components/SkeletonLoader';
 import { useAuth } from '../context/AuthContext';
 import { API_V1_URL } from '../utils/apiConfig';
 
@@ -17,8 +18,8 @@ const NEXT_STATUS_MAP = {
  * Lazy-loaded operations console at '/agent' restricted exclusively to users
  * with role 'agent' (non-agent roles redirect to '/my-parcels'). Validates both
  * parcelsResponse.ok and hubsResponse.ok so server errors (e.g. 500) render an
- * explicit error banner rather than misleading empty states, and supports
- * optional dispatch remarks plus ePOD receiver verification on final delivery.
+ * explicit error banner rather than misleading empty states, renders shimmer
+ * skeletons while loading, and supports optional dispatch remarks plus ePOD.
  *
  * @returns {JSX.Element}
  */
@@ -226,15 +227,18 @@ export default function AgentPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-[100dvh]">
       <NavBar />
 
-      <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+      <main className="mx-auto max-w-[1280px] space-y-8 px-6 py-8">
+        <div className="animate-entry border-b-2 border-ink pb-5">
+          <p className="text-xs font-bold uppercase tracking-widest text-burnt-orange">
+            Field Runner &amp; Hub Console
+          </p>
+          <h1 className="mt-1 text-4xl font-bold text-ink">
             Agent Panel — Parcel Status Updates &amp; Hub Control
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
+          <p className="mt-1.5 max-w-[72ch] text-sm text-concrete">
             Advance active shipments sequentially along the delivery pipeline, attach optional
             dispatch or ePOD notes, and toggle hub operational readiness.
           </p>
@@ -243,60 +247,55 @@ export default function AgentPanel() {
         {statusMessage && (
           <div
             role="status"
-            className="flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-3 text-sm font-medium text-indigo-900"
+            className="zine-stamp flex items-center gap-2 bg-dirty-yellow/25 px-4 py-3 text-sm font-bold text-ink"
           >
-            <ShieldAlert className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <ShieldAlert className="h-4 w-4 text-burnt-orange" aria-hidden="true" />
             <span>{statusMessage}</span>
           </div>
         )}
 
-        {loading && (
-          <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
-            <Loader2 className="h-5 w-5 animate-spin text-indigo-600" aria-hidden="true" />
-            <span>Loading dispatch queue and hubs...</span>
-          </div>
-        )}
+        {loading && <PanelSkeletonBlock rows={5} />}
 
         {!loading && loadError && (
           <div
             role="alert"
-            className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-800"
+            className="zine-card flex items-center gap-2.5 border-muted-red bg-muted-red/10 p-6 text-sm font-bold text-muted-red"
           >
-            <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+            <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
             <span>{loadError}</span>
           </div>
         )}
 
         {!loading && !loadError && (
-          <div className="grid gap-6 lg:grid-cols-3">
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2">
-              <div className="mb-4 flex items-center gap-2">
-                <Truck className="h-5 w-5 text-indigo-600" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-slate-900">Status Updates Queue</h2>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+            <section className="zine-card p-6 lg:col-span-8">
+              <div className="mb-4 flex items-center gap-2 border-b border-ink/25 pb-3">
+                <Truck className="h-5 w-5 text-burnt-orange" aria-hidden="true" />
+                <h2 className="text-lg font-bold text-ink">Status Updates Queue</h2>
               </div>
 
               {parcels.length === 0 ? (
-                <p className="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">
+                <p className="zine-stamp bg-paper p-5 text-sm text-concrete">
                   No active parcels queued for dispatch updates yet.
                 </p>
               ) : (
-                <div className="space-y-3">
-                  {parcels.map((parcel) => {
+                <div className="space-y-4">
+                  {parcels.map((parcel, idx) => {
                     const nextStatus = NEXT_STATUS_MAP[parcel.status];
                     const inputs = epodInputs[parcel._id] || {};
                     return (
                       <div
                         key={parcel._id}
-                        className="space-y-3 rounded-xl border border-slate-200 p-4"
+                        style={{ animationDelay: `${Math.min(idx, 5) * 80}ms` }}
+                        className="animate-entry space-y-3 rounded-lg border border-ink bg-paper p-4"
                       >
                         <div className="flex flex-wrap items-center justify-between gap-3">
                           <div>
-                            <p className="font-mono text-sm font-bold text-slate-900">
-                              {parcel.trackingId}
-                            </p>
-                            <p className="text-xs text-slate-600">
-                              To {parcel.destinationCity} | {parcel.weightKg} kg | Current:{' '}
-                              <span className="font-semibold capitalize text-slate-900">
+                            <p className="text-sm font-bold text-ink">{parcel.trackingId}</p>
+                            <p className="text-xs text-concrete">
+                              To <span className="font-bold text-ink">{parcel.destinationCity}</span>{' '}
+                              | {parcel.weightKg} kg | Current:{' '}
+                              <span className="font-bold uppercase text-denim-blue">
                                 {parcel.status}
                               </span>
                             </p>
@@ -306,13 +305,13 @@ export default function AgentPanel() {
                             <button
                               type="button"
                               onClick={() => handleAdvanceParcelStatus(parcel._id, nextStatus)}
-                              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
+                              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-3.5 py-2 text-xs font-semibold text-paper transition-all duration-200 hover:bg-burnt-orange active:-translate-y-px"
                             >
                               <span>Move to {nextStatus}</span>
                               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           ) : (
-                            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                            <span className="rounded border border-ink/40 bg-paper-dark px-3 py-1 text-xs font-bold uppercase text-concrete">
                               Terminal state
                             </span>
                           )}
@@ -326,7 +325,7 @@ export default function AgentPanel() {
                               handleEpodFieldChange(parcel._id, 'remarks', event.target.value)
                             }
                             placeholder="Optional scan remark (e.g., Departed sorting bay 2)"
-                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                            className="w-full rounded-lg border border-ink/50 bg-paper-light px-3 py-2 text-xs text-ink placeholder-concrete focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue"
                           />
                         )}
 
@@ -339,7 +338,7 @@ export default function AgentPanel() {
                                 handleEpodFieldChange(parcel._id, 'receiverName', event.target.value)
                               }
                               placeholder="Optional ePOD: Receiver name"
-                              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                              className="w-full rounded-lg border border-ink/50 bg-paper-light px-3 py-2 text-xs text-ink placeholder-concrete focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue"
                             />
                             <input
                               type="text"
@@ -348,13 +347,13 @@ export default function AgentPanel() {
                                 handleEpodFieldChange(parcel._id, 'deliveryNotes', event.target.value)
                               }
                               placeholder="Optional ePOD: Handover note"
-                              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                              className="w-full rounded-lg border border-ink/50 bg-paper-light px-3 py-2 text-xs text-ink placeholder-concrete focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue"
                             />
                           </div>
                         )}
 
                         {parcel.status === 'delivered' && parcel.deliveryProof && (
-                          <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                          <p className="flex items-center gap-1.5 text-xs font-bold text-olive-drab">
                             <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                             <span>
                               ePOD verified
@@ -374,34 +373,34 @@ export default function AgentPanel() {
               )}
             </section>
 
-            <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-              <div className="mb-4 flex items-center gap-2">
-                <Building2 className="h-5 w-5 text-indigo-600" aria-hidden="true" />
-                <h2 className="text-lg font-bold text-slate-900">Regional Hubs</h2>
+            <section className="zine-card p-6 lg:col-span-4">
+              <div className="mb-4 flex items-center gap-2 border-b border-ink/25 pb-3">
+                <Building2 className="h-5 w-5 text-burnt-orange" aria-hidden="true" />
+                <h2 className="text-lg font-bold text-ink">Regional Hubs</h2>
               </div>
               <div className="space-y-3">
                 {hubs.map((hub) => (
                   <div
                     key={hub._id}
-                    className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-3.5"
+                    className="flex items-center justify-between gap-3 rounded-lg border border-ink bg-paper p-3.5"
                   >
                     <div>
-                      <p className="text-sm font-semibold text-slate-900">{hub.name}</p>
-                      <p className="text-xs text-slate-500">
+                      <p className="text-sm font-bold text-ink">{hub.name}</p>
+                      <p className="text-xs text-concrete">
                         {hub.city} - {hub.pincode}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => handleToggleHub(hub._id)}
-                      className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-semibold transition-colors ${
+                      className={`inline-flex cursor-pointer items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-bold transition-colors ${
                         hub.isOperational
-                          ? 'bg-emerald-100 text-emerald-800 hover:bg-emerald-200'
-                          : 'bg-slate-200 text-slate-700 hover:bg-slate-300'
+                          ? 'border-olive-drab bg-olive-drab/20 text-ink hover:bg-olive-drab/35'
+                          : 'border-muted-red bg-muted-red/15 text-muted-red hover:bg-muted-red/25'
                       }`}
                     >
                       <RefreshCw className="h-3 w-3" aria-hidden="true" />
-                      {hub.isOperational ? 'Operational' : 'Offline'}
+                      <span>{hub.isOperational ? 'Operational' : 'Offline'}</span>
                     </button>
                   </div>
                 ))}

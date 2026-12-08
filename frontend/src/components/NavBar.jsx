@@ -1,14 +1,22 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { BarChart3, LifeBuoy, LogOut, Package, PackageSearch, PlusCircle, ShieldCheck } from 'lucide-react';
+import {
+  BarChart3,
+  LifeBuoy,
+  LogOut,
+  Package,
+  PackageSearch,
+  PlusCircle,
+  ShieldCheck,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 /**
  * NavBar
  *
- * Persistent top navigation header rendered on authenticated application pages.
- * Uses React Router Link components for client-side transitions without full
- * page reloads, renders the SwiftParcel brand strictly as styled text without
- * an initials badge, and provides role-aware links plus a logout action.
+ * Sticky regional dispatch navigation bar aligned with the zine/industrial
+ * manifest palette (#E9E1D4 paper surface, #2E2E2E ink borders, z-[100] layer).
+ * Renders the SwiftParcel wordmark strictly as styled text without an initials
+ * badge and uses React Router Link for zero-reload route transitions.
  *
  * @returns {JSX.Element}
  */
@@ -20,7 +28,7 @@ export default function NavBar() {
   /**
    * handleLogout
    *
-   * Clears authentication state and redirects the user back to the login route.
+   * Clears authentication state and redirects the user to '/'.
    *
    * @returns {void}
    */
@@ -32,22 +40,25 @@ export default function NavBar() {
   /**
    * getNavLinkClasses
    *
-   * Computes active vs default Tailwind utility classes for navigation links.
+   * Computes active vs default navigation link classes with a bottom accent bar.
    *
    * @param   {string} targetPath - Route path matched against location.pathname.
-   * @returns {string}            - Tailwind CSS class list.
+   * @returns {string}            - Tailwind utility class list.
    */
   function getNavLinkClasses(targetPath) {
-    const isActive = location.pathname === targetPath;
+    const isActive =
+      targetPath === '/track'
+        ? location.pathname.startsWith('/track')
+        : location.pathname === targetPath;
     return isActive
-      ? 'inline-flex items-center gap-1.5 rounded-lg bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 transition-colors'
-      : 'inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900';
+      ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink bg-ink px-3 py-2 text-sm font-medium text-paper transition-all duration-200'
+      : 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-3 py-2 text-sm text-ink transition-all duration-200 hover:border-ink/40 hover:bg-paper-dark';
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <div className="flex items-center gap-6">
+    <header className="sticky top-0 z-[100] border-b-2 border-ink bg-paper/95 backdrop-blur-sm">
+      <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-4 px-6 py-3.5">
+        <div className="flex flex-wrap items-center gap-6">
           <Link
             to={
               role === 'admin'
@@ -56,21 +67,39 @@ export default function NavBar() {
                   ? '/agent'
                   : '/my-parcels'
             }
-            className="text-xl font-extrabold tracking-tight text-slate-900 transition-colors hover:text-indigo-700"
+            className="group inline-flex cursor-pointer flex-col"
           >
-            Swift<span className="text-indigo-600">Parcel</span>
+            <span className="text-xl font-bold tracking-tight text-ink">
+              Swift<span className="text-burnt-orange">Parcel</span>
+            </span>
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 120 6"
+              className="mt-0.5 h-1.5 w-28 overflow-visible"
+            >
+              <line
+                x1="0"
+                y1="3"
+                x2="120"
+                y2="3"
+                stroke="#A84700"
+                strokeWidth="2"
+                strokeDasharray="6 4"
+                className="transition-all duration-300 group-hover:stroke-denim-blue"
+              />
+            </svg>
           </Link>
 
-          <nav aria-label="Primary Navigation" className="flex flex-wrap items-center gap-1">
+          <nav aria-label="Primary Navigation" className="flex flex-wrap items-center gap-1.5">
             {role === 'customer' && (
               <>
                 <Link to="/book" className={getNavLinkClasses('/book')}>
                   <PlusCircle className="h-4 w-4" aria-hidden="true" />
-                  Book Parcel
+                  <span>Book Parcel</span>
                 </Link>
                 <Link to="/my-parcels" className={getNavLinkClasses('/my-parcels')}>
                   <Package className="h-4 w-4" aria-hidden="true" />
-                  My Parcels
+                  <span>My Parcels</span>
                 </Link>
               </>
             )}
@@ -78,34 +107,34 @@ export default function NavBar() {
             {role === 'agent' && (
               <Link to="/agent" className={getNavLinkClasses('/agent')}>
                 <ShieldCheck className="h-4 w-4" aria-hidden="true" />
-                Agent Panel
+                <span>Agent Panel</span>
               </Link>
             )}
 
             {role === 'admin' && (
               <Link to="/admin" className={getNavLinkClasses('/admin')}>
                 <BarChart3 className="h-4 w-4" aria-hidden="true" />
-                Admin Tower
+                <span>Admin Tower</span>
               </Link>
             )}
 
             <Link to="/track" className={getNavLinkClasses('/track')}>
               <PackageSearch className="h-4 w-4" aria-hidden="true" />
-              Track Parcel
+              <span>Track Parcel</span>
             </Link>
 
             <Link to="/support" className={getNavLinkClasses('/support')}>
               <LifeBuoy className="h-4 w-4" aria-hidden="true" />
-              Help &amp; Support
+              <span>Help &amp; Support</span>
             </Link>
           </nav>
         </div>
 
         <div className="flex items-center gap-3">
           {customer && (
-            <div className="hidden text-right sm:block">
-              <p className="text-xs font-semibold text-slate-800">{customer.name}</p>
-              <p className="text-[11px] font-medium uppercase tracking-wider text-indigo-600">
+            <div className="hidden border-r border-ink/25 pr-3 text-right sm:block">
+              <p className="text-xs font-bold text-ink">{customer.name}</p>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-burnt-orange">
                 {role}
               </p>
             </div>
@@ -114,10 +143,10 @@ export default function NavBar() {
           <button
             type="button"
             onClick={handleLogout}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs transition-all duration-200 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border-[1.5px] border-ink bg-paper-light px-3.5 py-2 text-sm font-semibold text-ink transition-all duration-200 hover:bg-muted-red hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue focus-visible:ring-offset-2 active:-translate-y-px"
           >
             <LogOut className="h-4 w-4" aria-hidden="true" />
-            Logout
+            <span>Logout</span>
           </button>
         </div>
       </div>

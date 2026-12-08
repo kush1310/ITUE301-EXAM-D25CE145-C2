@@ -5,8 +5,8 @@ import NavBar from '../components/NavBar';
 /**
  * SupportPage
  *
- * Contact Us, Help, and Feedback page accessible from the navigation bar so
- * customers and agents can review FAQ guidance or submit operational feedback.
+ * Contact Us, Help, and Feedback page styled in the zine/manifest aesthetic
+ * using an asymmetric 5/7 grid layout.
  *
  * @returns {JSX.Element}
  */
@@ -34,58 +34,65 @@ export default function SupportPage() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-[100dvh]">
       <NavBar />
 
-      <main className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-        <div>
-          <h1 className="text-3xl font-extrabold tracking-tight text-slate-900">
+      <main className="mx-auto max-w-[1280px] space-y-8 px-6 py-8">
+        <div className="animate-entry border-b-2 border-ink pb-5">
+          <p className="text-xs font-bold uppercase tracking-widest text-burnt-orange">
+            Operations Desk &amp; Help
+          </p>
+          <h1 className="mt-1 text-4xl font-bold text-ink">
             Help, Support &amp; Contact Us
           </h1>
-          <p className="mt-1.5 text-sm text-slate-600">
-            Reach SwiftParcel Operations or share feedback on your courier booking experience.
+          <p className="mt-1.5 text-sm text-concrete">
+            Reach SwiftParcel Operations or log feedback regarding your shipments.
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-2">
-          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <HelpCircle className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+          <section className="duct-tape zine-card space-y-4 p-6 lg:col-span-5">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+              <HelpCircle className="h-5 w-5 text-burnt-orange" aria-hidden="true" />
               <span>Frequently Asked Questions</span>
             </h2>
-            <div className="space-y-3 text-sm text-slate-600">
+            <div className="space-y-3 text-sm text-ink/85">
               <div>
-                <p className="font-semibold text-slate-900">How is the courier fare calculated?</p>
-                <p>Base ₹50 plus ₹20 per kg, multiplied by 1.5 for express priority.</p>
+                <p className="font-bold text-ink">How is the courier fare calculated?</p>
+                <p className="text-xs text-concrete">
+                  Base ₹50 plus ₹20 per kg, multiplied by 1.5 for express priority.
+                </p>
               </div>
               <div>
-                <p className="font-semibold text-slate-900">When can I cancel a booked parcel?</p>
-                <p>Parcels can be cancelled while their status is still booked.</p>
+                <p className="font-bold text-ink">When can I cancel a booked parcel?</p>
+                <p className="text-xs text-concrete">
+                  Shipments can be cancelled while status remains booked.
+                </p>
               </div>
             </div>
 
-            <div className="border-t border-slate-100 pt-4 text-sm text-slate-700">
-              <p className="flex items-center gap-2">
-                <Mail className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+            <div className="torn-divider pt-4 text-xs text-ink">
+              <p className="flex items-center gap-2 font-bold">
+                <Mail className="h-4 w-4 text-burnt-orange" aria-hidden="true" />
                 <span>support@swiftparcel.in</span>
               </p>
-              <p className="mt-1.5 flex items-center gap-2">
-                <PhoneCall className="h-4 w-4 text-indigo-600" aria-hidden="true" />
+              <p className="mt-2 flex items-center gap-2 font-bold">
+                <PhoneCall className="h-4 w-4 text-burnt-orange" aria-hidden="true" />
                 <span>+91 2692 265011 (Regional Dispatch Desk)</span>
               </p>
             </div>
           </section>
 
-          <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="flex items-center gap-2 text-lg font-bold text-slate-900">
-              <MessageSquare className="h-5 w-5 text-indigo-600" aria-hidden="true" />
+          <section className="zine-card p-6 lg:col-span-7">
+            <h2 className="flex items-center gap-2 text-lg font-bold text-ink">
+              <MessageSquare className="h-5 w-5 text-burnt-orange" aria-hidden="true" />
               <span>Send Feedback</span>
             </h2>
 
             {submitted && (
-              <div className="mt-4 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" aria-hidden="true" />
-                <span>Thank you. Your feedback has been recorded for our support team.</span>
+              <div className="zine-stamp mt-4 flex items-center gap-2 bg-olive-drab/15 p-3 text-sm font-bold text-ink">
+                <CheckCircle2 className="h-4 w-4 text-olive-drab" aria-hidden="true" />
+                <span>Thank you. Your feedback has been logged for our support team.</span>
               </div>
             )}
 
@@ -93,7 +100,7 @@ export default function SupportPage() {
               <div>
                 <label
                   htmlFor="support-subject"
-                  className="block text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  className="block text-xs font-bold uppercase tracking-wider text-ink"
                 >
                   Subject
                 </label>
@@ -104,14 +111,14 @@ export default function SupportPage() {
                   value={subject}
                   onChange={(event) => setSubject(event.target.value)}
                   placeholder="Shipment inquiry or service feedback"
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="mt-1.5 w-full rounded-lg border border-ink bg-paper px-3.5 py-2.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue focus-visible:ring-offset-2"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="support-details"
-                  className="block text-xs font-semibold uppercase tracking-wide text-slate-700"
+                  className="block text-xs font-bold uppercase tracking-wider text-ink"
                 >
                   Message
                 </label>
@@ -122,13 +129,13 @@ export default function SupportPage() {
                   value={details}
                   onChange={(event) => setDetails(event.target.value)}
                   placeholder="Include your tracking ID if applicable..."
-                  className="mt-1.5 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+                  className="mt-1.5 w-full rounded-lg border border-ink bg-paper px-3.5 py-2.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue focus-visible:ring-offset-2"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-indigo-700"
+                className="w-full cursor-pointer rounded-lg bg-ink px-4 py-2.5 text-sm font-semibold text-paper transition-colors hover:bg-burnt-orange active:-translate-y-px"
               >
                 Submit Feedback
               </button>

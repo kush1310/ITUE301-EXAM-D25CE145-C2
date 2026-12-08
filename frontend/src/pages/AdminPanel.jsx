@@ -230,12 +230,12 @@ export default function AdminPanel() {
         {!loading && !error && stats && (
           <>
             <section className="animate-entry grid grid-cols-1 gap-5 md:grid-cols-12">
-              <div className="zine-card-elevated bg-ink p-5 text-paper md:col-span-5">
-                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-dirty-yellow">
+              <div className="zine-card-elevated bg-ink p-5 text-paper-light md:col-span-5">
+                <div className="flex items-center justify-between text-xs font-bold uppercase tracking-wider text-burnt-orange">
                   <span>Active Revenue</span>
                   <IndianRupee className="h-4 w-4" aria-hidden="true" />
                 </div>
-                <p className="mt-2 text-3xl font-bold text-paper">₹{stats.totalRevenue}</p>
+                <p className="mt-2 text-3xl font-bold text-paper-light">₹{stats.totalRevenue}</p>
               </div>
 
               <div className="zine-card p-5 md:col-span-3">

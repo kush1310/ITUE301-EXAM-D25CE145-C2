@@ -35,7 +35,8 @@
   body {
     font-family: var(--font-sans);
     font-size: 1rem;
-    line-height: 1.6;
+    line-height: 1.65;
+    font-variant-numeric: tabular-nums;
     background-color: var(--color-paper);
     background-image:
       radial-gradient(rgba(20, 20, 19, 0.06) 1px, transparent 0),
@@ -43,6 +44,7 @@
     background-size: 18px 18px, 100% 100%;
     color: var(--color-ink);
     overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
   }
 
   h1,
@@ -51,8 +53,23 @@
   h4 {
     font-family: var(--font-display);
     font-weight: 700;
+    line-height: 1.18;
     letter-spacing: -0.02em;
     color: var(--color-ink);
+  }
+
+  h1 {
+    font-size: clamp(1.85rem, 3.2vw, 2.5rem);
+  }
+
+  h2 {
+    font-size: clamp(1.25rem, 2vw, 1.5rem);
+  }
+
+  button,
+  input,
+  select {
+    min-height: 40px;
   }
 
   button,
@@ -64,23 +81,25 @@
 }
 
 /* High-contrast Anthropic-tinted manifest cards & stamps */
-.zine-card {
-  background-color: var(--color-paper-light);
-  border: 1.5px solid var(--color-ink);
-  border-radius: 0.5rem;
-  box-shadow: 4px 4px 0 rgba(20, 20, 19, 0.16);
-}
+@layer components {
+  .zine-card {
+    background-color: var(--color-paper-light);
+    border: 1.5px solid var(--color-ink);
+    border-radius: 0.5rem;
+    box-shadow: 4px 4px 0 rgba(20, 20, 19, 0.16);
+  }
 
-.zine-card-elevated {
-  background-color: var(--color-paper-light);
-  border: 2px solid var(--color-ink);
-  border-radius: 0.5rem;
-  box-shadow: 6px 6px 0 rgba(20, 20, 19, 0.24);
-}
+  .zine-card-elevated {
+    background-color: var(--color-paper-light);
+    border: 2px solid var(--color-ink);
+    border-radius: 0.5rem;
+    box-shadow: 6px 6px 0 rgba(20, 20, 19, 0.24);
+  }
 
-.zine-stamp {
-  border: 1.5px dashed var(--color-ink);
-  border-radius: 0.375rem;
+  .zine-stamp {
+    border: 1.5px dashed var(--color-ink);
+    border-radius: 0.375rem;
+  }
 }
 
 .duct-tape {

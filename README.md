@@ -105,8 +105,13 @@ npm run build
 | POST | `/api/v1/parcels` | Customer | Validate hub/payload, compute charge, save parcel, emit event |
 | GET | `/api/v1/parcels/my` | Customer | List logged-in customer parcels sorted newest first |
 | GET | `/api/v1/parcels` | Agent | List all parcels for Agent Panel status queue |
+| GET | `/api/v1/parcels/track/:trackingId` | Public | Public shipment milestone timeline (no PII) |
 | PATCH | `/api/v1/parcels/:id/cancel` | Owner only | Cancel parcel only when status is `booked` |
-| PATCH | `/api/v1/parcels/:id/status` | Agent | Advance status strictly forward (`booked -> in-transit -> out-for-delivery -> delivered`) |
+| PATCH | `/api/v1/parcels/:id/status` | Agent | Advance status strictly forward (`booked -> in-transit -> out-for-delivery -> delivered`, optional ePOD) |
+| GET | `/api/v1/admin/stats` | Admin | Aggregate shipment, revenue, hub, and role KPIs |
+| POST | `/api/v1/admin/hubs` | Admin | Create new dispatch hub and invalidate `hubs:all` cache |
+| GET | `/api/v1/admin/users` | Admin | List registered accounts (passwords excluded) |
+| PATCH | `/api/v1/admin/users/:id/role` | Admin | Update user RBAC role (`customer \| agent \| admin`) |
 
 ---
 
@@ -122,7 +127,7 @@ Every domain entity is modeled as distinct resource URIs (`/api/v1/auth/*`, `/ap
 | Build Configuration | Main JS Bundle File | Main JS Size (Raw) | Main JS Size (Gzip) | Separate `AgentPanel` Chunk |
 |---------------------|---------------------|--------------------|---------------------|-----------------------------|
 | Before Lazy Loading | `dist/assets/index-CVrEhxH8.js` | `314.97 kB` | `94.81 kB` | None (bundled in main chunk) |
-| After Lazy Loading (`React.lazy` + `Suspense`) | `dist/assets/index-DH_P6FLR.js` | `310.04 kB` | `94.19 kB` | `dist/assets/AgentPanel-DIstnOrX.js` (`6.53 kB` / `2.34 kB` gzip) |
+| After Lazy Loading (`React.lazy` + `Suspense`) | `dist/assets/index-BXlKM7MG.js` | `329.35 kB` | `97.87 kB` | `dist/assets/AgentPanel-l8Edu34l.js` (`8.53 kB` / `2.84 kB` gzip) + `AdminPanel-DheT19VQ.js` (`9.05 kB`) |
 
 ---
 

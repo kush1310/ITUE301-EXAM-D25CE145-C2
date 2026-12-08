@@ -43,6 +43,15 @@ const INITIAL_HUBS = [
  * @edge-cases              - Avoids duplicating existing hubs or users on re-run.
  */
 async function seedDatabase() {
+  const agentPassword = process.env.SEED_AGENT_PASSWORD;
+  const customerPassword = process.env.SEED_CUSTOMER_PASSWORD;
+
+  if (!agentPassword || !customerPassword) {
+    throw new Error(
+      'SEED_AGENT_PASSWORD and SEED_CUSTOMER_PASSWORD must be defined in backend/.env before running seed.js.'
+    );
+  }
+
   await connectDatabase();
 
   for (const hubRecord of INITIAL_HUBS) {
@@ -54,8 +63,8 @@ async function seedDatabase() {
   }
 
   const saltRounds = 10;
-  const agentPasswordHash = await bcrypt.hash('Agent@1234', saltRounds);
-  const customerPasswordHash = await bcrypt.hash('Customer@1234', saltRounds);
+  const agentPasswordHash = await bcrypt.hash(agentPassword, saltRounds);
+  const customerPasswordHash = await bcrypt.hash(customerPassword, saltRounds);
 
   await Customer.findOneAndUpdate(
     { email: 'agent@swiftparcel.in' },

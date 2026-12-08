@@ -131,9 +131,11 @@ async function listAllParcels(req, res, next) {
 /**
  * cancelParcel
  *
- * Cancels a parcel owned by the authenticated customer. Enforces strict
- * ownership (403 if caller is not the parcel owner) and lifecycle eligibility
- * (400 if current status is not 'booked').
+ * Atomically cancels a parcel owned by the authenticated customer using
+ * findOneAndUpdate conditioned on ownership and status === 'booked' so
+ * concurrent cancellation or status-update requests cannot overwrite each other.
+ * Disambiguates 404 (not found), 403 (not owner), and 400 (non-booked state)
+ * when the conditional update matches zero documents.
  *
  * @param   {import('express').Request}      req  - Authenticated request with params.id.
  * @param   {import('express').Response}     res  - Returns 200 with updated parcel, 403/400/404 on rule violation.
@@ -142,37 +144,42 @@ async function listAllParcels(req, res, next) {
  */
 async function cancelParcel(req, res, next) {
   try {
-    const parcel = await Parcel.findById(req.params.id);
+    const updatedParcel = await Parcel.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        customerId: req.user.id,
+        status: 'booked',
+      },
+      { $set: { status: 'cancelled' } },
+      { new: true }
+    ).populate('originHubId', 'name city');
 
-    if (!parcel) {
+    if (updatedParcel) {
+      return res.status(200).json({
+        success: true,
+        message: 'Parcel cancelled successfully.',
+        parcel: updatedParcel,
+      });
+    }
+
+    const existingParcel = await Parcel.findById(req.params.id).select('customerId status').lean();
+    if (!existingParcel) {
       return res.status(404).json({
         success: false,
         message: 'Parcel not found.',
       });
     }
 
-    if (parcel.customerId.toString() !== req.user.id) {
+    if (existingParcel.customerId.toString() !== req.user.id) {
       return res.status(403).json({
         success: false,
         message: 'Forbidden. You do not own this parcel.',
       });
     }
 
-    if (parcel.status !== 'booked') {
-      return res.status(400).json({
-        success: false,
-        message: `Cannot cancel parcel in '${parcel.status}' state. Only 'booked' parcels can be cancelled.`,
-      });
-    }
-
-    parcel.status = 'cancelled';
-    const updatedParcel = await parcel.save();
-    await updatedParcel.populate('originHubId', 'name city');
-
-    return res.status(200).json({
-      success: true,
-      message: 'Parcel cancelled successfully.',
-      parcel: updatedParcel,
+    return res.status(400).json({
+      success: false,
+      message: `Cannot cancel parcel in '${existingParcel.status}' state. Only 'booked' parcels can be cancelled.`,
     });
   } catch (error) {
     return next(error);
@@ -182,12 +189,13 @@ async function cancelParcel(req, res, next) {
 /**
  * updateParcelStatus
  *
- * Advances a parcel's delivery status strictly one step forward along the
- * canonical sequence: booked -> in-transit -> out-for-delivery -> delivered.
- * Rejects backward, skipped, terminal, or unrecognized transitions with 400.
+ * Atomically advances a parcel's delivery status strictly one step forward
+ * along the canonical sequence: booked -> in-transit -> out-for-delivery ->
+ * delivered. Conditions findOneAndUpdate on the exact expected predecessor
+ * status so simultaneous agent updates cannot skip steps or overwrite each other.
  *
  * @param   {import('express').Request}      req  - Agent-authorized request with params.id and body.status.
- * @param   {import('express').Response}     res  - Returns 200 with updated parcel, 400 on invalid transition, 404 if missing.
+ * @param   {import('express').Response}     res  - Returns 200 with updated parcel, 400 on invalid/concurrent transition, 404 if missing.
  * @param   {import('express').NextFunction} next - Forwards invalid ObjectId CastError (400) to errorHandler.
  * @returns {Promise<import('express').Response|void>}
  */
@@ -202,31 +210,50 @@ async function updateParcelStatus(req, res, next) {
       });
     }
 
-    const parcel = await Parcel.findById(req.params.id);
-    if (!parcel) {
+    const nextIndex = PARCEL_STATUS_FLOW.indexOf(requestedStatus);
+    if (nextIndex <= 0) {
+      const exists = await Parcel.findById(req.params.id).select('status').lean();
+      if (!exists) {
+        return res.status(404).json({
+          success: false,
+          message: 'Parcel not found.',
+        });
+      }
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status transition from '${exists.status}' to '${requestedStatus}'. Allowed sequential flow: ${PARCEL_STATUS_FLOW.join(' -> ')}.`,
+      });
+    }
+
+    const expectedCurrentStatus = PARCEL_STATUS_FLOW[nextIndex - 1];
+    const updatedParcel = await Parcel.findOneAndUpdate(
+      {
+        _id: req.params.id,
+        status: expectedCurrentStatus,
+      },
+      { $set: { status: requestedStatus } },
+      { new: true }
+    );
+
+    if (updatedParcel) {
+      return res.status(200).json({
+        success: true,
+        message: `Parcel status updated to '${updatedParcel.status}'.`,
+        parcel: updatedParcel,
+      });
+    }
+
+    const existingParcel = await Parcel.findById(req.params.id).select('status').lean();
+    if (!existingParcel) {
       return res.status(404).json({
         success: false,
         message: 'Parcel not found.',
       });
     }
 
-    const currentIndex = PARCEL_STATUS_FLOW.indexOf(parcel.status);
-    const nextIndex = PARCEL_STATUS_FLOW.indexOf(requestedStatus);
-
-    if (currentIndex === -1 || nextIndex !== currentIndex + 1) {
-      return res.status(400).json({
-        success: false,
-        message: `Invalid status transition from '${parcel.status}' to '${requestedStatus}'. Allowed sequential flow: ${PARCEL_STATUS_FLOW.join(' -> ')}.`,
-      });
-    }
-
-    parcel.status = requestedStatus;
-    const updatedParcel = await parcel.save();
-
-    return res.status(200).json({
-      success: true,
-      message: `Parcel status updated to '${updatedParcel.status}'.`,
-      parcel: updatedParcel,
+    return res.status(400).json({
+      success: false,
+      message: `Invalid status transition from '${existingParcel.status}' to '${requestedStatus}'. Allowed sequential flow: ${PARCEL_STATUS_FLOW.join(' -> ')}.`,
     });
   } catch (error) {
     return next(error);

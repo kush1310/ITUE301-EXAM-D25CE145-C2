@@ -17,7 +17,7 @@ function requestLogger(req, res, next) {
   res.on('finish', () => {
     const elapsedNs = process.hrtime.bigint() - startTimeNs;
     const responseTimeMs = (Number(elapsedNs) / 1_000_000).toFixed(2);
-    console.log(`${req.method} ${req.originalUrl} ${res.statusCode} ${responseTimeMs} ms`);
+    console.log(`[${req.method}] [${req.originalUrl}] [${res.statusCode}] [${responseTimeMs} ms]`);
   });
 
   next();

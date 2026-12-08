@@ -10,6 +10,7 @@ import {
   ShieldAlert,
   Truck,
 } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import NavBar from '../components/NavBar';
 import { PanelSkeletonBlock } from '../components/SkeletonLoader';
 import WaybillModal from '../components/WaybillModal';
@@ -221,23 +222,19 @@ export default function BookParcelPage() {
                   >
                     Origin Hub
                   </label>
-                  <select
-                    id="origin-hub"
-                    required
-                    value={originHubId}
-                    onChange={(event) => setOriginHubId(event.target.value)}
-                    className="mt-1.5 w-full rounded-lg border border-ink bg-paper px-3.5 py-2.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue focus-visible:ring-offset-2"
-                  >
-                    <option value="" disabled>
-                      Choose an origin hub
-                    </option>
-                    {hubs.map((hub) => (
-                      <option key={hub._id} value={hub._id}>
-                        {hub.name} ({hub.city} - {hub.pincode})
-                        {hub.isOperational ? '' : ' [Offline]'}
-                      </option>
-                    ))}
-                  </select>
+                  <div className="mt-1.5">
+                    <CustomSelect
+                      id="origin-hub"
+                      ariaLabel="Origin Hub"
+                      value={originHubId}
+                      onChange={setOriginHubId}
+                      placeholder="Choose an origin hub"
+                      options={hubs.map((hub) => ({
+                        value: hub._id,
+                        label: `${hub.name} (${hub.city} - ${hub.pincode})${hub.isOperational ? '' : ' [Offline]'}`,
+                      }))}
+                    />
+                  </div>
                 </div>
 
                 <div>
@@ -298,20 +295,18 @@ export default function BookParcelPage() {
                     >
                       Service Type
                     </label>
-                    <div className="relative mt-1.5">
-                      <Truck
-                        className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-concrete"
-                        aria-hidden="true"
-                      />
-                      <select
+                    <div className="mt-1.5">
+                      <CustomSelect
                         id="service-type"
+                        ariaLabel="Service Type"
                         value={serviceType}
-                        onChange={(event) => setServiceType(event.target.value)}
-                        className="w-full rounded-lg border border-ink bg-paper py-2.5 pl-10 pr-3.5 text-sm text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue focus-visible:ring-offset-2"
-                      >
-                        <option value="standard">Standard (1.0×)</option>
-                        <option value="express">Express (1.5× Priority)</option>
-                      </select>
+                        onChange={setServiceType}
+                        icon={Truck}
+                        options={[
+                          { value: 'standard', label: 'Standard (1.0×)' },
+                          { value: 'express', label: 'Express (1.5× Priority)' },
+                        ]}
+                      />
                     </div>
                   </div>
                 </div>

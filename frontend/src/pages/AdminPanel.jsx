@@ -9,6 +9,7 @@ import {
   ShieldAlert,
   Users,
 } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import NavBar from '../components/NavBar';
 import { PanelSkeletonBlock } from '../components/SkeletonLoader';
 import { useAuth } from '../context/AuthContext';
@@ -365,16 +366,18 @@ export default function AdminPanel() {
                         <p className="text-sm font-bold text-ink">{user.name}</p>
                         <p className="text-xs text-concrete">{user.email}</p>
                       </div>
-                      <select
-                        aria-label={`Role for ${user.email}`}
-                        value={user.role}
-                        onChange={(event) => handleRoleChange(user._id, event.target.value)}
-                        className="cursor-pointer rounded-lg border border-ink bg-paper-light px-2.5 py-1.5 text-xs font-bold capitalize text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-denim-blue"
-                      >
-                        <option value="customer">customer</option>
-                        <option value="agent">agent</option>
-                        <option value="admin">admin</option>
-                      </select>
+                      <div className="w-40">
+                        <CustomSelect
+                          ariaLabel={`Role for ${user.email}`}
+                          value={user.role}
+                          onChange={(nextRole) => handleRoleChange(user._id, nextRole)}
+                          options={[
+                            { value: 'customer', label: 'customer' },
+                            { value: 'agent', label: 'agent' },
+                            { value: 'admin', label: 'admin' },
+                          ]}
+                        />
+                      </div>
                     </div>
                   ))}
                 </div>

@@ -13,6 +13,7 @@ import {
   ShieldAlert,
   X,
 } from 'lucide-react';
+import CustomSelect from '../components/CustomSelect';
 import NavBar from '../components/NavBar';
 import ParcelCard from '../components/ParcelCard';
 import { ParcelSkeletonGrid } from '../components/SkeletonLoader';
@@ -27,6 +28,17 @@ const FILTER_OPTIONS = [
   'out-for-delivery',
   'delivered',
   'cancelled',
+];
+
+const STATUS_SELECT_OPTIONS = FILTER_OPTIONS.map((optionValue) => ({
+  value: optionValue,
+  label: optionValue,
+}));
+
+const SORT_SELECT_OPTIONS = [
+  { value: 'newest', label: 'Newest First' },
+  { value: 'charge-desc', label: 'Charge: High-Low' },
+  { value: 'weight-desc', label: 'Weight: High-Low' },
 ];
 
 /**
@@ -322,37 +334,29 @@ export default function MyParcelsPage() {
               />
             </div>
 
-            <div className="flex items-center gap-2 rounded-lg border border-ink bg-paper-light px-3 py-2">
-              <Filter className="h-4 w-4 text-ink/70" aria-hidden="true" />
+            <div className="min-w-[190px]">
               <label htmlFor="parcel-status-filter" className="sr-only">
                 Filter by status
               </label>
-              <select
+              <CustomSelect
                 id="parcel-status-filter"
+                ariaLabel="Filter by status"
                 value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value)}
-                className="cursor-pointer bg-transparent text-sm font-semibold text-ink focus:outline-none"
-              >
-                {FILTER_OPTIONS.map((optionValue) => (
-                  <option key={optionValue} value={optionValue}>
-                    {optionValue}
-                  </option>
-                ))}
-              </select>
+                onChange={setStatusFilter}
+                options={STATUS_SELECT_OPTIONS}
+                icon={Filter}
+              />
             </div>
 
-            <div className="flex items-center gap-1.5 rounded-lg border border-ink bg-paper-light px-3 py-2">
-              <ArrowUpDown className="h-4 w-4 text-ink/70" aria-hidden="true" />
-              <select
-                aria-label="Sort parcels"
+            <div className="min-w-[205px]">
+              <CustomSelect
+                id="parcel-sort-select"
+                ariaLabel="Sort parcels"
                 value={sortBy}
-                onChange={(event) => setSortBy(event.target.value)}
-                className="cursor-pointer bg-transparent text-sm font-semibold text-ink focus:outline-none"
-              >
-                <option value="newest">Newest First</option>
-                <option value="charge-desc">Charge: High-Low</option>
-                <option value="weight-desc">Weight: High-Low</option>
-              </select>
+                onChange={setSortBy}
+                options={SORT_SELECT_OPTIONS}
+                icon={ArrowUpDown}
+              />
             </div>
           </div>
 

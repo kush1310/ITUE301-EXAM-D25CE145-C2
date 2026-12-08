@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowUpDown,
+  CheckCircle2,
   Download,
   Filter,
   PackageOpen,
@@ -10,6 +11,7 @@ import {
   Route,
   Search,
   ShieldAlert,
+  X,
 } from 'lucide-react';
 import NavBar from '../components/NavBar';
 import ParcelCard from '../components/ParcelCard';
@@ -66,6 +68,8 @@ export default function MyParcelsPage() {
   const [sortBy, setSortBy] = useState('newest');
   const [actionError, setActionError] = useState('');
   const [waybillParcel, setWaybillParcel] = useState(null);
+  const [proofModalData, setProofModalData] = useState(null);
+  const [proofLoading, setProofLoading] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
@@ -187,6 +191,45 @@ export default function MyParcelsPage() {
     ['booked', 'in-transit', 'out-for-delivery'].includes(item.status)
   ).length;
   const deliveredCount = parcels.filter((item) => item.status === 'delivered').length;
+
+  /**
+   * handleViewProtectedProof
+   *
+   * Fetches protected ePOD recipient details and full agent scan remarks from
+   * GET /api/v1/parcels/:id/proof using the owner's Bearer JWT.
+   *
+   * @param   {string} parcelId - MongoDB ObjectId of the delivered parcel.
+   * @returns {Promise<void>}
+   */
+  async function handleViewProtectedProof(parcelId) {
+    setActionError('');
+    setProofLoading(true);
+    try {
+      const response = await fetch(`${API_V1_URL}/parcels/${parcelId}/proof`, {
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      if (response.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+
+      const data = await response.json();
+      if (!response.ok) {
+        setActionError(data.message || 'Unable to load delivery proof.');
+        return;
+      }
+
+      setProofModalData(data);
+    } catch {
+      setActionError('Network error while loading delivery proof.');
+    } finally {
+      setProofLoading(false);
+    }
+  }
 
   /**
    * handleExportCsv
@@ -400,22 +443,35 @@ export default function MyParcelsPage() {
                     charge={parcel.charge}
                     onCancel={handleCancelParcel}
                   />
-                  <div className="flex items-center justify-between gap-2 px-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2 px-1">
                     <Link
                       to={`/track/${encodeURIComponent(parcel.trackingId)}`}
-                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-denim-blue underline hover:text-burnt-orange"
+                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-denim-blue underline hover:text-orange-deep"
                     >
                       <Route className="h-3.5 w-3.5" aria-hidden="true" />
                       <span>View Timeline</span>
                     </Link>
-                    <button
-                      type="button"
-                      onClick={() => setWaybillParcel(parcel)}
-                      className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-ink underline hover:text-burnt-orange"
-                    >
-                      <Printer className="h-3.5 w-3.5" aria-hidden="true" />
-                      <span>Print Waybill</span>
-                    </button>
+                    <div className="flex items-center gap-3">
+                      {parcel.status === 'delivered' && (
+                        <button
+                          type="button"
+                          disabled={proofLoading}
+                          onClick={() => handleViewProtectedProof(parcel._id)}
+                          className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-olive-drab underline hover:text-ink disabled:opacity-60"
+                        >
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>View ePOD</span>
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setWaybillParcel(parcel)}
+                        className="inline-flex cursor-pointer items-center gap-1 text-xs font-bold text-ink underline hover:text-orange-deep"
+                      >
+                        <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Print Waybill</span>
+                      </button>
+                    </div>
                   </div>
                 </div>
               );
@@ -425,6 +481,77 @@ export default function MyParcelsPage() {
       </main>
 
       <WaybillModal parcel={waybillParcel} onClose={() => setWaybillParcel(null)} />
+
+      {proofModalData && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="epod-modal-title"
+          className="fixed inset-0 z-[300] flex items-center justify-center bg-ink/75 p-4 backdrop-blur-xs"
+        >
+          <div className="zine-card-elevated w-full max-w-md p-6">
+            <div className="flex items-center justify-between border-b border-ink/25 pb-3">
+              <h2 id="epod-modal-title" className="text-lg font-bold text-ink">
+                Protected Delivery Proof (ePOD)
+              </h2>
+              <button
+                type="button"
+                aria-label="Close delivery proof dialog"
+                onClick={() => setProofModalData(null)}
+                className="cursor-pointer rounded-lg p-1 text-ink/70 hover:bg-paper-dark hover:text-ink"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-3 text-xs text-ink">
+              <p>
+                <span className="font-bold uppercase text-concrete">Tracking ID:</span>{' '}
+                <span className="font-bold">{proofModalData.trackingId}</span>
+              </p>
+
+              {proofModalData.deliveryProof ? (
+                <div className="zine-stamp bg-green-brand/20 p-3.5">
+                  <p className="font-bold text-olive-drab">Recipient Verification Recorded</p>
+                  <p className="mt-1">
+                    Receiver:{' '}
+                    <span className="font-bold">
+                      {proofModalData.deliveryProof.receiverName || 'Not specified'}
+                    </span>
+                  </p>
+                  {proofModalData.deliveryProof.deliveryNotes && (
+                    <p className="mt-0.5">
+                      Notes: {proofModalData.deliveryProof.deliveryNotes}
+                    </p>
+                  )}
+                  <p className="mt-1 text-concrete">
+                    Verified:{' '}
+                    {new Date(proofModalData.deliveryProof.verifiedAt).toLocaleString()}
+                  </p>
+                </div>
+              ) : (
+                <p className="rounded border border-ink/25 bg-paper p-3 text-concrete">
+                  No optional recipient ePOD notes were attached for this delivery.
+                </p>
+              )}
+
+              {Array.isArray(proofModalData.timeline) && proofModalData.timeline.length > 0 && (
+                <div className="torn-divider pt-3">
+                  <p className="font-bold uppercase text-concrete">Internal Scan Remarks</p>
+                  <ul className="mt-2 space-y-1.5">
+                    {proofModalData.timeline.map((item, idx) => (
+                      <li key={`${item.status}-${idx}`} className="rounded bg-paper p-2">
+                        <span className="font-bold uppercase">{item.status}</span>:{' '}
+                        <span>{item.remarks || item.location}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

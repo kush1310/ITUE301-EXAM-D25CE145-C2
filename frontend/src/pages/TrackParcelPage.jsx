@@ -220,7 +220,7 @@ export default function TrackParcelPage() {
                         key={stepName}
                         className={`rounded-lg border p-3 text-xs transition-colors ${
                           isCompleted
-                            ? 'border-ink bg-ink text-paper'
+                            ? 'border-ink bg-burnt-orange text-ink'
                             : 'border-ink/25 bg-paper text-concrete'
                         }`}
                       >
@@ -254,9 +254,6 @@ export default function TrackParcelPage() {
                         </span>
                       </div>
                       <p className="mt-0.5 text-sm font-semibold text-ink/90">{event.location}</p>
-                      {event.remarks && (
-                        <p className="mt-0.5 text-xs text-concrete">{event.remarks}</p>
-                      )}
                     </li>
                   ))}
                 </ol>
@@ -284,22 +281,16 @@ export default function TrackParcelPage() {
                 </dl>
               </div>
 
-              {shipment.deliveryProof && (
-                <div className="zine-stamp bg-olive-drab/15 p-5 text-ink">
+              {shipment.hasDeliveryProof && (
+                <div className="zine-stamp bg-green-brand/20 p-5 text-ink">
                   <div className="flex items-center gap-2 text-sm font-bold text-olive-drab">
                     <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                    <span>ePOD Verified</span>
+                    <span>ePOD Recorded</span>
                   </div>
                   <p className="mt-2 text-xs text-ink">
-                    {shipment.deliveryProof.receiverName
-                      ? `Received by: ${shipment.deliveryProof.receiverName}`
-                      : 'Delivery confirmed by agent.'}
+                    Electronic Proof of Delivery is on file. Recipient details and agent notes are
+                    protected; sign in as the parcel owner or dispatch agent to view full proof.
                   </p>
-                  {shipment.deliveryProof.deliveryNotes && (
-                    <p className="mt-1 text-xs text-concrete">
-                      Note: {shipment.deliveryProof.deliveryNotes}
-                    </p>
-                  )}
                 </div>
               )}
             </aside>

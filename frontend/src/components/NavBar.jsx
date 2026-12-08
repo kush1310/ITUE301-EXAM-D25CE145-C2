@@ -51,8 +51,8 @@ export default function NavBar() {
         ? location.pathname.startsWith('/track')
         : location.pathname === targetPath;
     return isActive
-      ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink bg-ink px-3 py-2 text-sm font-medium text-paper transition-all duration-200'
-      : 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-3 py-2 text-sm text-ink transition-all duration-200 hover:border-ink/40 hover:bg-paper-dark';
+      ? 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-ink bg-burnt-orange px-3 py-2 text-sm font-bold text-ink transition-all duration-200'
+      : 'inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-ink transition-all duration-200 hover:border-ink/40 hover:bg-paper-dark';
   }
 
   return (
@@ -70,7 +70,7 @@ export default function NavBar() {
             className="group inline-flex cursor-pointer flex-col"
           >
             <span className="text-xl font-bold tracking-tight text-ink">
-              Swift<span className="text-burnt-orange">Parcel</span>
+              Swift<span className="text-orange-deep">Parcel</span>
             </span>
             <svg
               aria-hidden="true"
@@ -82,7 +82,7 @@ export default function NavBar() {
                 y1="3"
                 x2="120"
                 y2="3"
-                stroke="#A84700"
+                stroke="#d97757"
                 strokeWidth="2"
                 strokeDasharray="6 4"
                 className="transition-all duration-300 group-hover:stroke-denim-blue"

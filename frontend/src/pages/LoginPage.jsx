@@ -122,27 +122,27 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-[100dvh] items-center justify-center px-6 py-10">
       <div className="zine-card-elevated animate-entry grid w-full max-w-[1280px] overflow-hidden lg:grid-cols-12">
-        <section className="flex flex-col justify-between bg-ink p-8 text-paper lg:col-span-7 lg:p-12">
+        <section className="flex flex-col justify-between bg-ink p-8 text-paper-light lg:col-span-7 lg:p-12">
           <div>
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-paper/20 pb-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-mid-gray/30 pb-5">
               <div>
-                <p className="text-2xl font-bold tracking-tight text-paper">
-                  Swift<span className="text-dirty-yellow">Parcel</span>
+                <p className="text-2xl font-bold tracking-tight text-paper-light">
+                  Swift<span className="text-burnt-orange">Parcel</span>
                 </p>
-                <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-dirty-yellow">
+                <p className="mt-1 text-xs font-bold uppercase tracking-[0.2em] text-burnt-orange">
                   Regional Courier Dispatch Ledger
                 </p>
               </div>
-              <span className="rounded border border-paper/40 px-2.5 py-1 text-xs font-bold uppercase tracking-widest text-paper">
+              <span className="rounded border border-sky-brand bg-sky-brand/15 px-2.5 py-1 text-xs font-bold uppercase tracking-widest text-sky-brand">
                 EST. GUJARAT CORRIDOR
               </span>
             </div>
 
-            <h1 className="mt-8 text-[clamp(2.1rem,4vw,3.4rem)] font-bold leading-[1.1] text-paper">
+            <h1 className="mt-8 text-[clamp(2.1rem,4vw,3.4rem)] font-bold leading-[1.1] text-paper-light">
               Book parcels at the hub. Track every scan to the doorstep.
             </h1>
 
-            <p className="mt-5 max-w-[65ch] text-base leading-relaxed text-paper/85">
+            <p className="mt-5 max-w-[65ch] text-base leading-relaxed text-paper">
               Built for regional shippers and delivery runners who need verified hub availability,
               deterministic rupee billing, and conflict-free status handoffs without manual
               spreadsheets.
@@ -150,31 +150,31 @@ export default function LoginPage() {
           </div>
 
           <div className="mt-10 grid gap-5 sm:grid-cols-12">
-            <div className="duct-tape rounded-lg border border-paper/30 bg-ink-soft p-5 sm:col-span-7">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-dirty-yellow">
+            <div className="duct-tape rounded-lg border border-burnt-orange/70 bg-ink-soft p-5 sm:col-span-7">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-burnt-orange">
                 <PackageCheck className="h-4 w-4" aria-hidden="true" />
                 <span>Tariff Stamp Rule</span>
               </div>
-              <p className="mt-2 text-sm leading-relaxed text-paper">
+              <p className="mt-2 text-sm leading-relaxed text-paper-light">
                 ₹50 base + ₹20 × weight (kg). Express priority applies a 1.5× multiplier, rounded to
                 the nearest rupee.
               </p>
-              <p className="mt-2 text-xs text-paper/75">
+              <p className="mt-2 text-xs text-mid-gray">
                 Example: 2 kg express = (50 + 40) × 1.5 = ₹135
               </p>
             </div>
 
-            <div className="rounded-lg border border-dashed border-dirty-yellow/60 bg-ink-soft p-5 sm:col-span-5">
-              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-paper">
-                <Truck className="h-4 w-4 text-dirty-yellow" aria-hidden="true" />
+            <div className="rounded-lg border border-dashed border-sky-brand bg-ink-soft p-5 sm:col-span-5">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-widest text-sky-brand">
+                <Truck className="h-4 w-4" aria-hidden="true" />
                 <span>Public Tracking</span>
               </div>
-              <p className="mt-2 text-xs leading-relaxed text-paper/80">
+              <p className="mt-2 text-xs leading-relaxed text-paper">
                 Recipients can inspect live hub scans with any SP tracking code.
               </p>
               <Link
                 to="/track"
-                className="mt-3 inline-flex cursor-pointer items-center gap-1 text-xs font-bold uppercase tracking-wider text-dirty-yellow underline hover:text-paper"
+                className="mt-3 inline-flex cursor-pointer items-center gap-1 text-xs font-bold uppercase tracking-wider text-green-brand underline hover:text-paper-light"
               >
                 <span>Open Tracker</span>
                 <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -185,7 +185,7 @@ export default function LoginPage() {
 
         <section className="bg-paper-light p-8 sm:p-10 lg:col-span-5">
           <div className="mx-auto max-w-md">
-            <p className="text-xs font-bold uppercase tracking-widest text-burnt-orange">
+            <p className="text-xs font-bold uppercase tracking-widest text-orange-deep">
               {isRegisterMode ? 'New Shipper Enrollment' : 'Dispatch Terminal Access'}
             </p>
             <h2 className="mt-1.5 text-2xl font-bold text-ink">

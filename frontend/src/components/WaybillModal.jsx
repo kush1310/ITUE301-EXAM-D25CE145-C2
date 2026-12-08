@@ -1,31 +1,14 @@
+import { useEffect, useRef } from 'react';
+import JsBarcode from 'jsbarcode';
 import { Printer, X } from 'lucide-react';
-
-/**
- * generateBarcodeWidths
- *
- * Deterministically converts a trackingId string into alternating bar widths
- * for rendering a vector SVG barcode without relying on external libraries.
- *
- * @param   {string}   trackingId - Parcel tracking identifier.
- * @returns {number[]}            - Array of bar widths in SVG viewBox units.
- */
-function generateBarcodeWidths(trackingId) {
-  const safeText = String(trackingId || 'SP000000');
-  const bars = [];
-  for (let index = 0; index < safeText.length; index += 1) {
-    const code = safeText.charCodeAt(index);
-    bars.push((code % 3) + 1);
-    bars.push(((code >> 2) % 2) + 1);
-    bars.push(((code >> 4) % 3) + 1);
-  }
-  return bars;
-}
 
 /**
  * WaybillModal
  *
  * Printable Air Waybill (AWB) shipping label and tariff receipt dialog
- * rendered on the z-[300] modal layer. Uses client-side parcel metadata only.
+ * rendered on the z-[300] modal layer. Generates an ISO/IEC 15417 standard
+ * Code 128 barcode using JsBarcode so physical and optical scanners decode the
+ * exact trackingId accurately.
  *
  * @param   {Object}      props         - Component props.
  * @param   {Object|null} props.parcel  - Parcel object to display; null closes modal.
@@ -33,11 +16,31 @@ function generateBarcodeWidths(trackingId) {
  * @returns {JSX.Element|null}
  */
 export default function WaybillModal({ parcel, onClose }) {
+  const barcodeSvgRef = useRef(null);
+
+  useEffect(() => {
+    if (!parcel || !parcel.trackingId || !barcodeSvgRef.current) {
+      return;
+    }
+
+    JsBarcode(barcodeSvgRef.current, String(parcel.trackingId), {
+      format: 'CODE128',
+      lineColor: '#141413',
+      background: '#faf9f5',
+      width: 1.8,
+      height: 54,
+      displayValue: true,
+      font: 'Courier Prime, Courier New, monospace',
+      fontSize: 13,
+      fontOptions: 'bold',
+      margin: 12,
+    });
+  }, [parcel]);
+
   if (!parcel) {
     return null;
   }
 
-  const barWidths = generateBarcodeWidths(parcel.trackingId);
   const weightFee = Math.round(20 * Number(parcel.weightKg || 0));
   const basePlusWeight = 50 + weightFee;
   const originLabel =
@@ -45,31 +48,12 @@ export default function WaybillModal({ parcel, onClose }) {
       ? `${parcel.originHubId.name} (${parcel.originHubId.city})`
       : 'Regional Dispatch Hub';
 
-  let cursorX = 4;
-  const barcodeRects = barWidths.map((width, idx) => {
-    const rectX = cursorX;
-    cursorX += width + 1.5;
-    if (idx % 2 === 1) {
-      return null;
-    }
-    return (
-      <rect
-        key={`${rectX}-${idx}`}
-        x={rectX}
-        y={4}
-        width={width}
-        height={40}
-        fill="#2E2E2E"
-      />
-    );
-  });
-
   return (
     <div
       role="dialog"
       aria-modal="true"
       aria-labelledby="waybill-modal-title"
-      className="fixed inset-0 z-[300] flex items-center justify-center bg-ink/70 p-4 backdrop-blur-xs"
+      className="fixed inset-0 z-[300] flex items-center justify-center bg-ink/75 p-4 backdrop-blur-xs"
     >
       <div className="zine-card-elevated w-full max-w-lg p-6">
         <div className="flex items-center justify-between border-b border-ink/25 pb-4 print:hidden">
@@ -90,29 +74,24 @@ export default function WaybillModal({ parcel, onClose }) {
           <div className="flex items-start justify-between border-b border-ink/25 pb-3">
             <div>
               <p className="text-xl font-bold tracking-tight text-ink">
-                Swift<span className="text-burnt-orange">Parcel</span>
+                Swift<span className="text-orange-deep">Parcel</span>
               </p>
               <p className="text-[11px] font-bold uppercase tracking-widest text-concrete">
-                Regional Courier Waybill
+                Regional Courier Waybill (Code 128)
               </p>
             </div>
-            <span className="rounded border-2 border-ink bg-dirty-yellow/35 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink">
+            <span className="rounded border-2 border-ink bg-burnt-orange px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-ink">
               {parcel.serviceType}
             </span>
           </div>
 
-          <div className="flex flex-col items-center rounded border border-ink/25 bg-paper-light py-3">
+          <div className="flex flex-col items-center overflow-x-auto rounded border border-ink/30 bg-paper-light py-2">
             <svg
-              viewBox={`0 0 ${Math.max(cursorX + 4, 120)} 48`}
-              className="h-12 w-full max-w-xs"
+              ref={barcodeSvgRef}
+              className="max-w-full"
               role="img"
-              aria-label={`Barcode for ${parcel.trackingId}`}
-            >
-              {barcodeRects}
-            </svg>
-            <p className="mt-1 text-sm font-bold tracking-widest text-ink">
-              {parcel.trackingId}
-            </p>
+              aria-label={`Code 128 barcode for ${parcel.trackingId}`}
+            />
           </div>
 
           <dl className="grid grid-cols-2 gap-3 text-xs">
@@ -144,7 +123,7 @@ export default function WaybillModal({ parcel, onClose }) {
               <span className="font-bold">₹{weightFee}</span>
             </div>
             {parcel.serviceType === 'express' && (
-              <div className="mt-1 flex justify-between text-burnt-orange">
+              <div className="mt-1 flex justify-between text-orange-deep">
                 <span>Express Multiplier (1.5× on ₹{basePlusWeight})</span>
                 <span className="font-bold">Applied</span>
               </div>
@@ -167,7 +146,7 @@ export default function WaybillModal({ parcel, onClose }) {
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-paper transition-all duration-200 hover:bg-burnt-orange active:-translate-y-px"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-burnt-orange px-4 py-2 text-sm font-bold text-ink transition-all duration-200 hover:bg-ink hover:text-paper-light active:-translate-y-px"
           >
             <Printer className="h-4 w-4" aria-hidden="true" />
             <span>Print Waybill</span>

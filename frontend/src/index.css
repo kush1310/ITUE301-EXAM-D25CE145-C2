@@ -1,18 +1,25 @@
 @import "tailwindcss";
 
 @theme {
-  --color-ink: #2E2E2E;
-  --color-ink-soft: #3D3D3D;
-  --color-paper: #E9E1D4;
-  --color-paper-light: #F3EDE2;
-  --color-paper-dark: #DDD3C2;
-  --color-dirty-yellow: #B5A642;
-  --color-muted-red: #8C2727;
-  --color-olive-drab: #6B8E23;
-  --color-denim-blue: #3B5998;
-  --color-concrete: #7A7A7A;
-  --color-burnt-orange: #A84700;
+  /* Anthropic Brand Palette — High-Contrast Edition */
+  --color-ink: #141413;
+  --color-ink-soft: #222220;
+  --color-paper: #e8e6dc;
+  --color-paper-light: #faf9f5;
+  --color-paper-dark: #d9d6ca;
+  --color-mid-gray: #b0aea5;
 
+  --color-dirty-yellow: #d97757;
+  --color-burnt-orange: #d97757;
+  --color-orange-deep: #b84f2e;
+  --color-denim-blue: #2e6295;
+  --color-sky-brand: #6a9bcc;
+  --color-olive-drab: #566b3c;
+  --color-green-brand: #788c5d;
+  --color-concrete: #57554e;
+  --color-muted-red: #b22e25;
+
+  /* Preserve Courier typography per user instruction */
   --font-display: "Courier Prime", "Courier New", Courier, monospace;
   --font-sans: "Courier Prime", "Courier New", Courier, monospace;
   --font-mono: "Courier Prime", "Courier New", Courier, monospace;
@@ -31,8 +38,8 @@
     line-height: 1.6;
     background-color: var(--color-paper);
     background-image:
-      radial-gradient(rgba(46, 46, 46, 0.06) 1px, transparent 0),
-      linear-gradient(180deg, rgba(233, 225, 212, 0.96), rgba(221, 211, 194, 0.96));
+      radial-gradient(rgba(20, 20, 19, 0.06) 1px, transparent 0),
+      linear-gradient(180deg, rgba(250, 249, 245, 0.72), rgba(232, 230, 220, 0.96));
     background-size: 18px 18px, 100% 100%;
     color: var(--color-ink);
     overflow-x: hidden;
@@ -56,19 +63,19 @@
   }
 }
 
-/* Distressed xerox & shipping manifest surface utilities */
+/* High-contrast Anthropic-tinted manifest cards & stamps */
 .zine-card {
   background-color: var(--color-paper-light);
   border: 1.5px solid var(--color-ink);
   border-radius: 0.5rem;
-  box-shadow: 4px 4px 0 rgba(46, 46, 46, 0.14);
+  box-shadow: 4px 4px 0 rgba(20, 20, 19, 0.16);
 }
 
 .zine-card-elevated {
   background-color: var(--color-paper-light);
-  border: 1.5px solid var(--color-ink);
+  border: 2px solid var(--color-ink);
   border-radius: 0.5rem;
-  box-shadow: 6px 6px 0 rgba(46, 46, 46, 0.2);
+  box-shadow: 6px 6px 0 rgba(20, 20, 19, 0.24);
 }
 
 .zine-stamp {
@@ -85,20 +92,18 @@
   position: absolute;
   top: -8px;
   left: 18px;
-  width: 64px;
+  width: 68px;
   height: 16px;
-  background-color: rgba(181, 166, 66, 0.55);
-  border: 1px solid rgba(46, 46, 46, 0.25);
+  background-color: rgba(217, 119, 87, 0.72);
+  border: 1px solid rgba(20, 20, 19, 0.35);
   transform: rotate(-2deg);
   pointer-events: none;
 }
 
-/* Torn perforated manifest edge divider */
 .torn-divider {
-  border-top: 2px dashed rgba(46, 46, 46, 0.35);
+  border-top: 2px dashed rgba(20, 20, 19, 0.28);
 }
 
-/* Smooth entry & shimmer animations respecting reduced motion */
 @keyframes fadeSlideUp {
   from {
     opacity: 0;

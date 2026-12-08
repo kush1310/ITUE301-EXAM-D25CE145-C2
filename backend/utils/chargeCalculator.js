@@ -21,7 +21,7 @@ function calculateParcelCharge(weightKg, serviceType = 'standard') {
  * generateTrackingId
  *
  * Generates a unique SwiftParcel tracking identifier prefixed with 'SP',
- * followed by a base-36 millisecond timestamp and 4 cryptographically random
+ * followed by a decimal millisecond timestamp and 4 cryptographically random
  * digits to prevent collisions under concurrent bookings.
  *
  * @returns {string} - Unique tracking code (e.g., SP17336451234564829).

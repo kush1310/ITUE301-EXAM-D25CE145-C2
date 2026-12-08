@@ -12,10 +12,19 @@ const {
   updateParcelStatus,
 } = require('../controllers/parcelController');
 
+const { verifyJwtToken, verifyLiveRole } = authGuard;
+
 const parcelRouter = express.Router();
 
 parcelRouter.get('/track/:trackingId', trackParcelByTrackingId);
-parcelRouter.post('/', authGuard, authorize('customer'), validateParcel, createParcel);
+parcelRouter.post(
+  '/',
+  verifyJwtToken,
+  authorize('customer'),
+  validateParcel,
+  verifyLiveRole,
+  createParcel
+);
 parcelRouter.get('/my', authGuard, authorize('customer'), getMyParcels);
 parcelRouter.get('/', authGuard, authorize('agent'), listAllParcels);
 parcelRouter.get('/:id/proof', authGuard, getParcelProof);

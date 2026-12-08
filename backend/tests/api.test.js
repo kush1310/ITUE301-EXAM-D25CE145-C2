@@ -302,6 +302,47 @@ test('full SwiftParcel REST, caching, concurrency, ePOD, PII, and RBAC revocatio
     401
   );
 
+  // Task 3: validateParcel must return 400 BEFORE any database call on POST /parcels
+  const originalFindById = Customer.findById;
+  let customerDbQueriesDuringInvalidPost = 0;
+  Customer.findById = function wrappedFindById(...args) {
+    customerDbQueriesDuringInvalidPost += 1;
+    return originalFindById.apply(this, args);
+  };
+  try {
+    const preDbInvalidRes = await apiRequest('/parcels', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${custToken}` },
+      body: JSON.stringify({
+        originHubId: opHub._id,
+        destinationCity: '',
+        weightKg: 'bad-number',
+        serviceType: 'express',
+      }),
+    });
+    assert.equal(preDbInvalidRes.status, 400);
+    assert.equal(customerDbQueriesDuringInvalidPost, 0);
+  } finally {
+    Customer.findById = originalFindById;
+  }
+
+  // Task 3: simulated DB failure inside authGuard must return 500, not 401
+  Customer.findById = () => ({
+    select: () => ({
+      lean: async () => {
+        throw new Error('Simulated database connection failure');
+      },
+    }),
+  });
+  try {
+    const dbFailureRes = await apiRequest('/parcels/my', {
+      headers: { Authorization: `Bearer ${custToken}` },
+    });
+    assert.equal(dbFailureRes.status, 500);
+  } finally {
+    Customer.findById = originalFindById;
+  }
+
   // Wait for background notification timers to finish cleanly before teardown
   await new Promise((resolve) => setTimeout(resolve, 2200));
 });

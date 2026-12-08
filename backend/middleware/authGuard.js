@@ -2,22 +2,20 @@ const jwt = require('jsonwebtoken');
 const Customer = require('../models/Customer');
 
 /**
- * authGuard
+ * verifyJwtToken
  *
- * Authentication middleware that extracts the Bearer JWT from the Authorization
- * header, verifies its signature using the pinned HS256 algorithm against
- * JWT_SECRET, and cross-checks the token's subject ID and embedded role against
- * the current Customer record in MongoDB so role changes or deleted accounts
- * immediately invalidate existing tokens.
+ * Pure cryptographic authentication middleware that extracts the Bearer JWT
+ * from Authorization, verifies its signature using the pinned HS256 algorithm
+ * against JWT_SECRET, and attaches { id, role } to req.user with zero database
+ * calls. Returns 401 when the token is missing, malformed, invalid, or expired.
  *
  * @param   {import('express').Request}      req  - HTTP request carrying Authorization: Bearer <token>.
- * @param   {import('express').Response}     res  - HTTP response used to emit 401 errors on auth failure.
- * @param   {import('express').NextFunction} next - Invoked when token and live role checks succeed.
- * @returns {Promise<void|import('express').Response>}
- * @validates                                     - Bearer header format, HS256 signature, expiry, live DB role match.
- * @edge-cases                                    - Rejects stale tokens whose role no longer matches DB role with 401.
+ * @param   {import('express').Response}     res  - HTTP response emitting 401 on JWT verification failure.
+ * @param   {import('express').NextFunction} next - Invoked when token signature and claims are valid.
+ * @returns {void|import('express').Response}
+ * @validates                                     - Bearer header format, HS256 signature, expiry, id/role claims.
  */
-async function authGuard(req, res, next) {
+function verifyJwtToken(req, res, next) {
   const authorizationHeader = req.headers.authorization;
 
   if (!authorizationHeader || typeof authorizationHeader !== 'string') {
@@ -57,38 +55,13 @@ async function authGuard(req, res, next) {
       });
     }
 
-    const activeCustomer = await Customer.findById(decodedPayload.id)
-      .select('role')
-      .lean();
-
-    if (!activeCustomer) {
-      return res.status(401).json({
-        success: false,
-        message: 'Account associated with this token no longer exists.',
-      });
-    }
-
-    if (activeCustomer.role !== String(decodedPayload.role)) {
-      return res.status(401).json({
-        success: false,
-        message: 'User permissions have changed. Please log in again.',
-      });
-    }
-
     req.user = {
       id: String(decodedPayload.id),
-      role: activeCustomer.role,
+      role: String(decodedPayload.role),
     };
 
     return next();
   } catch (error) {
-    if (error.name === 'CastError') {
-      return res.status(401).json({
-        success: false,
-        message: 'Invalid authentication token subject.',
-      });
-    }
-
     const failureMessage =
       error.name === 'TokenExpiredError'
         ? 'Authentication token has expired. Please log in again.'
@@ -100,5 +73,76 @@ async function authGuard(req, res, next) {
     });
   }
 }
+
+/**
+ * verifyLiveRole
+ *
+ * Database-backed authorization check that verifies req.user.id still exists
+ * in Customer and that its persisted role matches the JWT role claim. Rejects
+ * stale tokens after role changes with 401, while forwarding unexpected
+ * database errors to next(error) so global errorHandler returns 500.
+ *
+ * @param   {import('express').Request}      req  - Request populated by verifyJwtToken.
+ * @param   {import('express').Response}     res  - Response emitting 401 on missing user or role mismatch.
+ * @param   {import('express').NextFunction} next - Invoked on match or forwarded with unexpected DB error.
+ * @returns {Promise<void|import('express').Response>}
+ */
+async function verifyLiveRole(req, res, next) {
+  try {
+    const activeCustomer = await Customer.findById(req.user.id)
+      .select('role')
+      .lean();
+
+    if (!activeCustomer) {
+      return res.status(401).json({
+        success: false,
+        message: 'Account associated with this token no longer exists.',
+      });
+    }
+
+    if (activeCustomer.role !== req.user.role) {
+      return res.status(401).json({
+        success: false,
+        message: 'User permissions have changed. Please log in again.',
+      });
+    }
+
+    req.user.role = activeCustomer.role;
+    return next();
+  } catch (error) {
+    if (error.name === 'CastError') {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid authentication token subject.',
+      });
+    }
+
+    return next(error);
+  }
+}
+
+/**
+ * authGuard
+ *
+ * Composite authentication middleware combining stateless JWT verification and
+ * live Customer role verification. Forwards unexpected database failures to the
+ * global 500 error handler rather than masking them as 401.
+ *
+ * @param   {import('express').Request}      req  - Incoming HTTP request.
+ * @param   {import('express').Response}     res  - Outgoing HTTP response.
+ * @param   {import('express').NextFunction} next - Express continuation callback.
+ * @returns {void}
+ */
+function authGuard(req, res, next) {
+  verifyJwtToken(req, res, (jwtErr) => {
+    if (jwtErr) {
+      return next(jwtErr);
+    }
+    return verifyLiveRole(req, res, next);
+  });
+}
+
+authGuard.verifyJwtToken = verifyJwtToken;
+authGuard.verifyLiveRole = verifyLiveRole;
 
 module.exports = authGuard;

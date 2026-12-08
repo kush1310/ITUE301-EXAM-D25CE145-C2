@@ -1,5 +1,5 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LifeBuoy, LogOut, Package, PlusCircle, ShieldCheck } from 'lucide-react';
+import { BarChart3, LifeBuoy, LogOut, Package, PackageSearch, PlusCircle, ShieldCheck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 /**
@@ -49,14 +49,20 @@ export default function NavBar() {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-3 sm:px-6">
         <div className="flex items-center gap-6">
           <Link
-            to={role === 'agent' ? '/agent' : '/my-parcels'}
+            to={
+              role === 'admin'
+                ? '/admin'
+                : role === 'agent'
+                  ? '/agent'
+                  : '/my-parcels'
+            }
             className="text-xl font-extrabold tracking-tight text-slate-900 transition-colors hover:text-indigo-700"
           >
             Swift<span className="text-indigo-600">Parcel</span>
           </Link>
 
           <nav aria-label="Primary Navigation" className="flex flex-wrap items-center gap-1">
-            {role !== 'agent' && (
+            {role === 'customer' && (
               <>
                 <Link to="/book" className={getNavLinkClasses('/book')}>
                   <PlusCircle className="h-4 w-4" aria-hidden="true" />
@@ -75,6 +81,18 @@ export default function NavBar() {
                 Agent Panel
               </Link>
             )}
+
+            {role === 'admin' && (
+              <Link to="/admin" className={getNavLinkClasses('/admin')}>
+                <BarChart3 className="h-4 w-4" aria-hidden="true" />
+                Admin Tower
+              </Link>
+            )}
+
+            <Link to="/track" className={getNavLinkClasses('/track')}>
+              <PackageSearch className="h-4 w-4" aria-hidden="true" />
+              Track Parcel
+            </Link>
 
             <Link to="/support" className={getNavLinkClasses('/support')}>
               <LifeBuoy className="h-4 w-4" aria-hidden="true" />

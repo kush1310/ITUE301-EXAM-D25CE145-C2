@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, Lock, Mail, PackageCheck, Phone, ShieldAlert, User, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { API_V1_URL } from '../utils/apiConfig';
@@ -77,7 +77,9 @@ export default function LoginPage() {
         role: responseData.customer.role,
       });
 
-      if (responseData.customer.role === 'agent') {
+      if (responseData.customer.role === 'admin') {
+        navigate('/admin', { replace: true });
+      } else if (responseData.customer.role === 'agent') {
         navigate('/agent', { replace: true });
       } else {
         navigate('/my-parcels', { replace: true });
@@ -325,6 +327,16 @@ export default function LoginPage() {
               >
                 {isRegisterMode ? 'Sign In' : 'Sign Up'}
               </span>
+            </p>
+
+            <p className="mt-3 text-center text-xs text-slate-500">
+              Have a tracking number?{' '}
+              <Link
+                to="/track"
+                className="font-semibold text-indigo-600 transition-colors hover:text-indigo-800 hover:underline"
+              >
+                Track a Parcel
+              </Link>
             </p>
           </div>
         </section>

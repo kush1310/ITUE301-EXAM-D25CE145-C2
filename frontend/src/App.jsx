@@ -5,16 +5,18 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginPage from './pages/LoginPage';
 import BookParcelPage from './pages/BookParcelPage';
 import MyParcelsPage from './pages/MyParcelsPage';
+import TrackParcelPage from './pages/TrackParcelPage';
 import SupportPage from './pages/SupportPage';
 
 const AgentPanel = lazy(() => import('./pages/AgentPanel'));
+const AdminPanel = lazy(() => import('./pages/AdminPanel'));
 
 /**
  * App
  *
  * Root React Router configuration wrapped in AuthProvider. Code-splits
- * AgentPanel with React.lazy and Suspense so agent operations tooling is only
- * downloaded when an authenticated agent navigates to /agent.
+ * AgentPanel and AdminPanel with React.lazy and Suspense so role-specific
+ * operations tooling is only downloaded when authorized users navigate there.
  *
  * @returns {JSX.Element}
  */
@@ -24,6 +26,8 @@ export default function App() {
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<LoginPage />} />
+          <Route path="/track" element={<TrackParcelPage />} />
+          <Route path="/track/:trackingId" element={<TrackParcelPage />} />
           <Route
             path="/book"
             element={
@@ -52,6 +56,22 @@ export default function App() {
                   }
                 >
                   <AgentPanel />
+                </Suspense>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <ProtectedRoute requiredRole="admin">
+                <Suspense
+                  fallback={
+                    <div className="flex min-h-screen items-center justify-center bg-slate-50 text-sm font-medium text-slate-600">
+                      Loading admin control tower...
+                    </div>
+                  }
+                >
+                  <AdminPanel />
                 </Suspense>
               </ProtectedRoute>
             }

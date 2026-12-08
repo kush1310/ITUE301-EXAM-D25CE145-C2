@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { CheckCircle2, Loader2, MapPin, PackagePlus, Scale, ShieldAlert, Truck } from 'lucide-react';
+import { CheckCircle2, Clock, Loader2, MapPin, PackagePlus, Printer, Scale, ShieldAlert, Truck } from 'lucide-react';
 import NavBar from '../components/NavBar';
+import WaybillModal from '../components/WaybillModal';
 import { useAuth } from '../context/AuthContext';
 import { API_V1_URL } from '../utils/apiConfig';
 
@@ -30,6 +31,7 @@ export default function BookParcelPage() {
   const [submitting, setSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [bookedParcel, setBookedParcel] = useState(null);
+  const [waybillParcel, setWaybillParcel] = useState(null);
 
   const numericWeight = Number(weightKg);
   const isWeightValid = weightKg !== '' && !Number.isNaN(numericWeight) && numericWeight > 0;
@@ -176,13 +178,21 @@ export default function BookParcelPage() {
                       </span>{' '}
                       | Confirmed Charge: <span className="font-mono font-bold">₹{bookedParcel.charge}</span>
                     </p>
-                    <div className="pt-1">
+                    <div className="flex flex-wrap items-center gap-4 pt-1">
                       <Link
                         to="/my-parcels"
                         className="inline-flex items-center text-xs font-semibold text-emerald-700 underline hover:text-emerald-900"
                       >
                         View in My Parcels
                       </Link>
+                      <button
+                        type="button"
+                        onClick={() => setWaybillParcel(bookedParcel)}
+                        className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-emerald-800"
+                      >
+                        <Printer className="h-3.5 w-3.5" aria-hidden="true" />
+                        Print Waybill
+                      </button>
                     </div>
                   </div>
                 </div>
@@ -300,9 +310,18 @@ export default function BookParcelPage() {
               </div>
 
               <div className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-indigo-100 bg-indigo-50/70 px-4 py-3.5">
-                <span className="text-sm font-semibold text-indigo-950">
-                  Estimated charge: ₹{estimatedCharge}
-                </span>
+                <div>
+                  <span className="text-sm font-semibold text-indigo-950">
+                    Estimated charge: ₹{estimatedCharge}
+                  </span>
+                  <p className="mt-0.5 flex items-center gap-1 text-xs text-indigo-800">
+                    <Clock className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>
+                      Estimated delivery SLA:{' '}
+                      {serviceType === 'express' ? '1-2 business days' : '3-5 business days'}
+                    </span>
+                  </p>
+                </div>
                 <span className="text-xs font-medium text-indigo-700">
                   Formula: (₹50 + ₹20 × kg){serviceType === 'express' ? ' × 1.5' : ''}
                 </span>
@@ -339,6 +358,8 @@ export default function BookParcelPage() {
           </aside>
         </div>
       </main>
+
+      <WaybillModal parcel={waybillParcel} onClose={() => setWaybillParcel(null)} />
     </div>
   );
 }

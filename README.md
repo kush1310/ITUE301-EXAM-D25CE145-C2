@@ -105,7 +105,8 @@ npm run build
 | POST | `/api/v1/parcels` | Customer | Validate hub/payload, compute charge, save parcel, emit event |
 | GET | `/api/v1/parcels/my` | Customer | List logged-in customer parcels sorted newest first |
 | GET | `/api/v1/parcels` | Agent | List all parcels for Agent Panel status queue |
-| GET | `/api/v1/parcels/track/:trackingId` | Public | Public shipment milestone timeline (no PII) |
+| GET | `/api/v1/parcels/track/:trackingId` | Public | Public non-PII milestone timeline (excludes recipient details & remarks) |
+| GET | `/api/v1/parcels/:id/proof` | Owner / Agent / Admin | Protected ePOD proof (`receiverName`, `deliveryNotes`) and internal remarks |
 | PATCH | `/api/v1/parcels/:id/cancel` | Owner only | Cancel parcel only when status is `booked` |
 | PATCH | `/api/v1/parcels/:id/status` | Agent | Advance status strictly forward (`booked -> in-transit -> out-for-delivery -> delivered`, optional ePOD) |
 | GET | `/api/v1/admin/stats` | Admin | Aggregate shipment, revenue, hub, and role KPIs |
@@ -127,7 +128,7 @@ Every domain entity is modeled as distinct resource URIs (`/api/v1/auth/*`, `/ap
 | Build Configuration | Main JS Bundle File | Main JS Size (Raw) | Main JS Size (Gzip) | Separate `AgentPanel` Chunk |
 |---------------------|---------------------|--------------------|---------------------|-----------------------------|
 | Before Lazy Loading | `dist/assets/index-CVrEhxH8.js` | `314.97 kB` | `94.81 kB` | None (bundled in main chunk) |
-| After Lazy Loading (`React.lazy` + `Suspense`) | `dist/assets/index-BebLxBtO.js` | `336.72 kB` | `99.05 kB` | `dist/assets/AgentPanel-C3qwDCOy.js` (`8.65 kB` / `2.96 kB` gzip) + `AdminPanel-BrlsAvBg.js` (`9.33 kB`) |
+| After Lazy Loading (`React.lazy` + `Suspense`) | `dist/assets/index-CXkRXeGc.js` | `407.91 kB` | `115.53 kB` | `dist/assets/AgentPanel-CU3As1tN.js` (`8.65 kB` / `2.97 kB` gzip) + `AdminPanel-BeMO2yLQ.js` (`9.33 kB`) |
 
 ---
 

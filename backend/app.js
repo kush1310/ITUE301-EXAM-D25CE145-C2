@@ -7,6 +7,7 @@ const errorHandler = require('./middleware/errorHandler');
 const authRouter = require('./routes/authRoutes');
 const hubRouter = require('./routes/hubRoutes');
 const parcelRouter = require('./routes/parcelRoutes');
+const adminRouter = require('./routes/adminRoutes');
 
 /**
  * createExpressApp
@@ -36,6 +37,7 @@ function createExpressApp() {
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/hubs', hubRouter);
   app.use('/api/v1/parcels', parcelRouter);
+  app.use('/api/v1/admin', adminRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

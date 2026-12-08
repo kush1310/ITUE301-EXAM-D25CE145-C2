@@ -6,12 +6,14 @@ const {
   createParcel,
   getMyParcels,
   listAllParcels,
+  trackParcelByTrackingId,
   cancelParcel,
   updateParcelStatus,
 } = require('../controllers/parcelController');
 
 const parcelRouter = express.Router();
 
+parcelRouter.get('/track/:trackingId', trackParcelByTrackingId);
 parcelRouter.post('/', authGuard, authorize('customer'), validateParcel, createParcel);
 parcelRouter.get('/my', authGuard, authorize('customer'), getMyParcels);
 parcelRouter.get('/', authGuard, authorize('agent'), listAllParcels);

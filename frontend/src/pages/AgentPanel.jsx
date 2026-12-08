@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
-import { ArrowRight, Building2, Loader2, RefreshCw, ShieldAlert, Truck } from 'lucide-react';
+import { ArrowRight, Building2, CheckCircle2, Loader2, RefreshCw, ShieldAlert, Truck } from 'lucide-react';
 import NavBar from '../components/NavBar';
 import { useAuth } from '../context/AuthContext';
 import { API_V1_URL } from '../utils/apiConfig';
@@ -15,9 +15,10 @@ const NEXT_STATUS_MAP = {
  * AgentPanel
  *
  * Lazy-loaded operations console at '/agent' restricted exclusively to users
- * with role 'agent' (non-agent roles redirect to '/my-parcels'). Displays the
- * dispatch heading, live parcel status-update controls, and hub operational
- * status toggles that trigger server-side node-cache invalidation.
+ * with role 'agent' (non-agent roles redirect to '/my-parcels'). Validates both
+ * parcelsResponse.ok and hubsResponse.ok so server errors (e.g. 500) render an
+ * explicit error banner rather than misleading empty states, and supports
+ * optional dispatch remarks plus ePOD receiver verification on final delivery.
  *
  * @returns {JSX.Element}
  */
@@ -28,7 +29,9 @@ export default function AgentPanel() {
   const [parcels, setParcels] = useState([]);
   const [hubs, setHubs] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
   const [statusMessage, setStatusMessage] = useState('');
+  const [epodInputs, setEpodInputs] = useState({});
 
   useEffect(() => {
     if (role !== 'agent' || !token) {
@@ -39,6 +42,7 @@ export default function AgentPanel() {
 
     async function loadOperationsData() {
       setLoading(true);
+      setLoadError('');
       try {
         const [parcelsResponse, hubsResponse] = await Promise.all([
           fetch(`${API_V1_URL}/parcels`, {
@@ -47,14 +51,25 @@ export default function AgentPanel() {
           fetch(`${API_V1_URL}/hubs`),
         ]);
 
-        if (parcelsResponse.status === 401) {
+        if (parcelsResponse.status === 401 || hubsResponse.status === 401) {
           logout();
           navigate('/', { replace: true });
           return;
         }
 
-        const parcelsData = await parcelsResponse.json();
-        const hubsData = await hubsResponse.json();
+        const parcelsData = await parcelsResponse.json().catch(() => ({}));
+        const hubsData = await hubsResponse.json().catch(() => ({}));
+
+        if (!parcelsResponse.ok || !hubsResponse.ok) {
+          const failureReason =
+            parcelsData.message ||
+            hubsData.message ||
+            'Unable to load dispatch queue or hubs. Please try again.';
+          if (isMounted) {
+            setLoadError(failureReason);
+          }
+          return;
+        }
 
         if (isMounted) {
           setParcels(Array.isArray(parcelsData.parcels) ? parcelsData.parcels : []);
@@ -62,7 +77,7 @@ export default function AgentPanel() {
         }
       } catch {
         if (isMounted) {
-          setStatusMessage('Unable to fetch dispatch queue. Check API availability.');
+          setLoadError('Unable to fetch dispatch queue. Check API availability.');
         }
       } finally {
         if (isMounted) {
@@ -82,10 +97,31 @@ export default function AgentPanel() {
   }
 
   /**
+   * handleEpodFieldChange
+   *
+   * Updates optional dispatch remarks or ePOD receiver fields keyed by parcelId.
+   *
+   * @param   {string} parcelId - MongoDB ObjectId of the parcel.
+   * @param   {string} field    - Field name ('receiverName' | 'deliveryNotes' | 'remarks').
+   * @param   {string} value    - Input value.
+   * @returns {void}
+   */
+  function handleEpodFieldChange(parcelId, field, value) {
+    setEpodInputs((prev) => ({
+      ...prev,
+      [parcelId]: {
+        ...(prev[parcelId] || {}),
+        [field]: value,
+      },
+    }));
+  }
+
+  /**
    * handleAdvanceParcelStatus
    *
    * Advances a parcel one step forward in the canonical delivery lifecycle via
-   * PATCH /api/v1/parcels/:id/status and updates local state from the response.
+   * PATCH /api/v1/parcels/:id/status, optionally including remarks or ePOD
+   * proof fields, and updates local state from the response.
    *
    * @param   {string} parcelId   - MongoDB ObjectId of the parcel.
    * @param   {string} nextStatus - Next valid status in the forward flow.
@@ -93,6 +129,21 @@ export default function AgentPanel() {
    */
   async function handleAdvanceParcelStatus(parcelId, nextStatus) {
     setStatusMessage('');
+    const parcelMeta = epodInputs[parcelId] || {};
+    const requestBody = { status: nextStatus };
+
+    if (parcelMeta.remarks && parcelMeta.remarks.trim()) {
+      requestBody.remarks = parcelMeta.remarks.trim();
+    }
+    if (nextStatus === 'delivered') {
+      if (parcelMeta.receiverName && parcelMeta.receiverName.trim()) {
+        requestBody.receiverName = parcelMeta.receiverName.trim();
+      }
+      if (parcelMeta.deliveryNotes && parcelMeta.deliveryNotes.trim()) {
+        requestBody.deliveryNotes = parcelMeta.deliveryNotes.trim();
+      }
+    }
+
     try {
       const response = await fetch(`${API_V1_URL}/parcels/${parcelId}/status`, {
         method: 'PATCH',
@@ -100,7 +151,7 @@ export default function AgentPanel() {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({ status: nextStatus }),
+        body: JSON.stringify(requestBody),
       });
 
       if (response.status === 401) {
@@ -116,7 +167,15 @@ export default function AgentPanel() {
       }
 
       setParcels((prev) =>
-        prev.map((item) => (item._id === data.parcel._id ? { ...item, status: data.parcel.status } : item))
+        prev.map((item) =>
+          item._id === data.parcel._id
+            ? {
+                ...item,
+                status: data.parcel.status,
+                deliveryProof: data.deliveryProof || item.deliveryProof || null,
+              }
+            : item
+        )
       );
       setStatusMessage(`Updated ${data.parcel.trackingId} to '${data.parcel.status}'.`);
     } catch {
@@ -145,6 +204,12 @@ export default function AgentPanel() {
         body: JSON.stringify({}),
       });
 
+      if (response.status === 401) {
+        logout();
+        navigate('/', { replace: true });
+        return;
+      }
+
       const data = await response.json();
       if (!response.ok) {
         setStatusMessage(data.message || 'Hub toggle failed.');
@@ -170,8 +235,8 @@ export default function AgentPanel() {
             Agent Panel — Parcel Status Updates &amp; Hub Control
           </h1>
           <p className="mt-1.5 text-sm text-slate-600">
-            Advance active shipments sequentially along the delivery pipeline and toggle hub
-            operational readiness.
+            Advance active shipments sequentially along the delivery pipeline, attach optional
+            dispatch or ePOD notes, and toggle hub operational readiness.
           </p>
         </div>
 
@@ -185,12 +250,24 @@ export default function AgentPanel() {
           </div>
         )}
 
-        {loading ? (
+        {loading && (
           <div className="flex items-center gap-2 rounded-2xl border border-slate-200 bg-white p-8 text-sm text-slate-600">
             <Loader2 className="h-5 w-5 animate-spin text-indigo-600" aria-hidden="true" />
             <span>Loading dispatch queue and hubs...</span>
           </div>
-        ) : (
+        )}
+
+        {!loading && loadError && (
+          <div
+            role="alert"
+            className="flex items-center gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 p-6 text-sm font-semibold text-rose-800"
+          >
+            <ShieldAlert className="h-5 w-5 shrink-0 text-rose-600" aria-hidden="true" />
+            <span>{loadError}</span>
+          </div>
+        )}
+
+        {!loading && !loadError && (
           <div className="grid gap-6 lg:grid-cols-3">
             <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs lg:col-span-2">
               <div className="mb-4 flex items-center gap-2">
@@ -206,36 +283,89 @@ export default function AgentPanel() {
                 <div className="space-y-3">
                   {parcels.map((parcel) => {
                     const nextStatus = NEXT_STATUS_MAP[parcel.status];
+                    const inputs = epodInputs[parcel._id] || {};
                     return (
                       <div
                         key={parcel._id}
-                        className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"
+                        className="space-y-3 rounded-xl border border-slate-200 p-4"
                       >
-                        <div>
-                          <p className="font-mono text-sm font-bold text-slate-900">
-                            {parcel.trackingId}
-                          </p>
-                          <p className="text-xs text-slate-600">
-                            To {parcel.destinationCity} | {parcel.weightKg} kg | Current:{' '}
-                            <span className="font-semibold capitalize text-slate-900">
-                              {parcel.status}
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div>
+                            <p className="font-mono text-sm font-bold text-slate-900">
+                              {parcel.trackingId}
+                            </p>
+                            <p className="text-xs text-slate-600">
+                              To {parcel.destinationCity} | {parcel.weightKg} kg | Current:{' '}
+                              <span className="font-semibold capitalize text-slate-900">
+                                {parcel.status}
+                              </span>
+                            </p>
+                          </div>
+
+                          {nextStatus ? (
+                            <button
+                              type="button"
+                              onClick={() => handleAdvanceParcelStatus(parcel._id, nextStatus)}
+                              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
+                            >
+                              <span>Move to {nextStatus}</span>
+                              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                            </button>
+                          ) : (
+                            <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
+                              Terminal state
                             </span>
-                          </p>
+                          )}
                         </div>
 
-                        {nextStatus ? (
-                          <button
-                            type="button"
-                            onClick={() => handleAdvanceParcelStatus(parcel._id, nextStatus)}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-indigo-700"
-                          >
-                            <span>Move to {nextStatus}</span>
-                            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                          </button>
-                        ) : (
-                          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-600">
-                            Terminal state
-                          </span>
+                        {nextStatus && nextStatus !== 'delivered' && (
+                          <input
+                            type="text"
+                            value={inputs.remarks || ''}
+                            onChange={(event) =>
+                              handleEpodFieldChange(parcel._id, 'remarks', event.target.value)
+                            }
+                            placeholder="Optional scan remark (e.g., Departed sorting bay 2)"
+                            className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                          />
+                        )}
+
+                        {nextStatus === 'delivered' && (
+                          <div className="grid gap-2 sm:grid-cols-2">
+                            <input
+                              type="text"
+                              value={inputs.receiverName || ''}
+                              onChange={(event) =>
+                                handleEpodFieldChange(parcel._id, 'receiverName', event.target.value)
+                              }
+                              placeholder="Optional ePOD: Receiver name"
+                              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                            />
+                            <input
+                              type="text"
+                              value={inputs.deliveryNotes || ''}
+                              onChange={(event) =>
+                                handleEpodFieldChange(parcel._id, 'deliveryNotes', event.target.value)
+                              }
+                              placeholder="Optional ePOD: Handover note"
+                              className="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-800 placeholder-slate-400 focus:border-indigo-400 focus:bg-white focus:outline-none"
+                            />
+                          </div>
+                        )}
+
+                        {parcel.status === 'delivered' && parcel.deliveryProof && (
+                          <p className="flex items-center gap-1.5 text-xs font-medium text-emerald-700">
+                            <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>
+                              ePOD verified
+                              {parcel.deliveryProof.receiverName
+                                ? ` by ${parcel.deliveryProof.receiverName}`
+                                : ''}
+                              {parcel.deliveryProof.deliveryNotes
+                                ? ` (${parcel.deliveryProof.deliveryNotes})`
+                                : ''}
+                            </span>
+                          </p>
                         )}
                       </div>
                     );

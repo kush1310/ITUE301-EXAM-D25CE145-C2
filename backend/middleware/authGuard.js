@@ -1,21 +1,23 @@
 const jwt = require('jsonwebtoken');
+const Customer = require('../models/Customer');
 
 /**
  * authGuard
  *
  * Authentication middleware that extracts the Bearer JWT from the Authorization
  * header, verifies its signature using the pinned HS256 algorithm against
- * JWT_SECRET, and attaches the authenticated user identity { id, role } to
- * req.user. Rejects missing, malformed, invalid, or expired tokens with 401.
+ * JWT_SECRET, and cross-checks the token's subject ID and embedded role against
+ * the current Customer record in MongoDB so role changes or deleted accounts
+ * immediately invalidate existing tokens.
  *
- * @param   {import('express').Request}      req  - HTTP request expected to carry Authorization: Bearer <token>.
+ * @param   {import('express').Request}      req  - HTTP request carrying Authorization: Bearer <token>.
  * @param   {import('express').Response}     res  - HTTP response used to emit 401 errors on auth failure.
- * @param   {import('express').NextFunction} next - Invoked when token verification succeeds.
- * @returns {void|import('express').Response}     - Calls next() or returns 401 JSON error.
- * @validates                                     - Bearer header format, token signature, HS256 algorithm, expiry.
- * @edge-cases                                    - Differentiates expired tokens cleanly without leaking secret details.
+ * @param   {import('express').NextFunction} next - Invoked when token and live role checks succeed.
+ * @returns {Promise<void|import('express').Response>}
+ * @validates                                     - Bearer header format, HS256 signature, expiry, live DB role match.
+ * @edge-cases                                    - Rejects stale tokens whose role no longer matches DB role with 401.
  */
-function authGuard(req, res, next) {
+async function authGuard(req, res, next) {
   const authorizationHeader = req.headers.authorization;
 
   if (!authorizationHeader || typeof authorizationHeader !== 'string') {
@@ -55,13 +57,38 @@ function authGuard(req, res, next) {
       });
     }
 
+    const activeCustomer = await Customer.findById(decodedPayload.id)
+      .select('role')
+      .lean();
+
+    if (!activeCustomer) {
+      return res.status(401).json({
+        success: false,
+        message: 'Account associated with this token no longer exists.',
+      });
+    }
+
+    if (activeCustomer.role !== String(decodedPayload.role)) {
+      return res.status(401).json({
+        success: false,
+        message: 'User permissions have changed. Please log in again.',
+      });
+    }
+
     req.user = {
       id: String(decodedPayload.id),
-      role: String(decodedPayload.role),
+      role: activeCustomer.role,
     };
 
     return next();
   } catch (error) {
+    if (error.name === 'CastError') {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid authentication token subject.',
+      });
+    }
+
     const failureMessage =
       error.name === 'TokenExpiredError'
         ? 'Authentication token has expired. Please log in again.'

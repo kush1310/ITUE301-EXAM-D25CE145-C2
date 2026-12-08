@@ -7,6 +7,7 @@ const {
   getMyParcels,
   listAllParcels,
   trackParcelByTrackingId,
+  getParcelProof,
   cancelParcel,
   updateParcelStatus,
 } = require('../controllers/parcelController');
@@ -17,6 +18,7 @@ parcelRouter.get('/track/:trackingId', trackParcelByTrackingId);
 parcelRouter.post('/', authGuard, authorize('customer'), validateParcel, createParcel);
 parcelRouter.get('/my', authGuard, authorize('customer'), getMyParcels);
 parcelRouter.get('/', authGuard, authorize('agent'), listAllParcels);
+parcelRouter.get('/:id/proof', authGuard, getParcelProof);
 parcelRouter.patch('/:id/cancel', authGuard, cancelParcel);
 parcelRouter.patch('/:id/status', authGuard, authorize('agent'), updateParcelStatus);
 

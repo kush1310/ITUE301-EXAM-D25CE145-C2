@@ -16,6 +16,10 @@ const PARCEL_STATUS_FLOW = [
   'delivered',
 ];
 
+const MAX_REMARKS_LENGTH = 240;
+const MAX_RECEIVER_NAME_LENGTH = 120;
+const MAX_DELIVERY_NOTES_LENGTH = 240;
+
 /**
  * recordTrackingEvent
  *
@@ -52,6 +56,49 @@ async function recordTrackingEvent({
   } catch (error) {
     console.error(`[TRACKING] Failed to record milestone for ${trackingId}: ${error.message}`);
   }
+}
+
+/**
+ * validateStatusOptionalFields
+ *
+ * Validates optional remarks, receiverName, and deliveryNotes fields before
+ * any Parcel database mutation runs so invalid ePOD payloads return 400
+ * without partially updating parcel status.
+ *
+ * @param   {Object} params               - Optional status update fields.
+ * @param   {*}      params.remarks       - Optional scan remark string (<= 240 chars).
+ * @param   {*}      params.receiverName  - Optional ePOD receiver name (<= 120 chars).
+ * @param   {*}      params.deliveryNotes - Optional ePOD delivery notes (<= 240 chars).
+ * @returns {string[]}                    - Array of validation error messages (empty when valid).
+ */
+function validateStatusOptionalFields({ remarks, receiverName, deliveryNotes }) {
+  const errors = [];
+
+  if (remarks !== undefined) {
+    if (typeof remarks !== 'string') {
+      errors.push('remarks must be a string.');
+    } else if (remarks.trim().length > MAX_REMARKS_LENGTH) {
+      errors.push(`Remarks cannot exceed ${MAX_REMARKS_LENGTH} characters.`);
+    }
+  }
+
+  if (receiverName !== undefined) {
+    if (typeof receiverName !== 'string') {
+      errors.push('receiverName must be a string.');
+    } else if (receiverName.trim().length > MAX_RECEIVER_NAME_LENGTH) {
+      errors.push(`Receiver name cannot exceed ${MAX_RECEIVER_NAME_LENGTH} characters.`);
+    }
+  }
+
+  if (deliveryNotes !== undefined) {
+    if (typeof deliveryNotes !== 'string') {
+      errors.push('deliveryNotes must be a string.');
+    } else if (deliveryNotes.trim().length > MAX_DELIVERY_NOTES_LENGTH) {
+      errors.push(`Delivery notes cannot exceed ${MAX_DELIVERY_NOTES_LENGTH} characters.`);
+    }
+  }
+
+  return errors;
 }
 
 /**
@@ -193,14 +240,15 @@ async function listAllParcels(req, res, next) {
 /**
  * trackParcelByTrackingId
  *
- * Public tracking endpoint allowing recipients or senders to inspect shipment
- * status and milestone timeline by trackingId without exposing customer PII.
+ * Public tracking endpoint allowing recipients or senders to inspect strictly
+ * non-PII shipment milestones (status, hub city/facility, timestamps) by
+ * trackingId. Sensitive ePOD details (receiverName, deliveryNotes) and
+ * agent scan remarks are excluded and protected behind GET /parcels/:id/proof.
  *
  * @param   {import('express').Request}      req  - Public GET request with params.trackingId.
- * @param   {import('express').Response}     res  - Returns 200 sanitized shipment + timeline or 404 if unknown.
+ * @param   {import('express').Response}     res  - Returns 200 sanitized shipment + public timeline or 404 if unknown.
  * @param   {import('express').NextFunction} next - Forwards database errors to global errorHandler.
  * @returns {Promise<import('express').Response|void>}
- * @edge-cases                                    - Synthesizes initial booked event for legacy parcels without events.
  */
 async function trackParcelByTrackingId(req, res, next) {
   try {
@@ -223,28 +271,31 @@ async function trackParcelByTrackingId(req, res, next) {
       });
     }
 
-    let timeline = await TrackingEvent.find({ parcelId: parcel._id })
+    const rawTimeline = await TrackingEvent.find({ parcelId: parcel._id })
       .sort({ createdAt: 1 })
-      .select('status location remarks updatedByRole createdAt')
+      .select('status location createdAt')
       .lean();
 
-    if (timeline.length === 0) {
-      timeline = [
-        {
-          status: parcel.status,
-          location: parcel.originHubId
-            ? `${parcel.originHubId.name}, ${parcel.originHubId.city}`
-            : 'Origin Hub',
-          remarks: `Current shipment status: ${parcel.status}`,
-          updatedByRole: 'system',
-          createdAt: parcel.updatedAt || parcel.createdAt,
-        },
-      ];
-    }
+    const publicTimeline =
+      rawTimeline.length > 0
+        ? rawTimeline.map((event) => ({
+            status: event.status,
+            location: event.location,
+            createdAt: event.createdAt,
+          }))
+        : [
+            {
+              status: parcel.status,
+              location: parcel.originHubId
+                ? `${parcel.originHubId.name}, ${parcel.originHubId.city}`
+                : 'Origin Hub',
+              createdAt: parcel.updatedAt || parcel.createdAt,
+            },
+          ];
 
-    const deliveryProof = await DeliveryProof.findOne({ parcelId: parcel._id })
-      .select('receiverName deliveryNotes verifiedAt')
-      .lean();
+    const hasDeliveryProof = Boolean(
+      await DeliveryProof.exists({ parcelId: parcel._id })
+    );
 
     return res.status(200).json({
       success: true,
@@ -259,9 +310,63 @@ async function trackParcelByTrackingId(req, res, next) {
           : null,
         createdAt: parcel.createdAt,
         updatedAt: parcel.updatedAt,
-        deliveryProof: deliveryProof || null,
-        timeline,
+        hasDeliveryProof,
+        timeline: publicTimeline,
       },
+    });
+  } catch (error) {
+    return next(error);
+  }
+}
+
+/**
+ * getParcelProof
+ *
+ * Authenticated endpoint returning full ePOD proof (receiverName, deliveryNotes,
+ * verifiedAt) and full scan remarks for a parcel identified by :id (or trackingId
+ * via /by-tracking/:trackingId). Restricted strictly to the owning customer,
+ * an agent, or an admin; returns 403 to any other authenticated user.
+ *
+ * @param   {import('express').Request}      req  - Authenticated request with params.id.
+ * @param   {import('express').Response}     res  - Returns 200 with deliveryProof and detailed timeline.
+ * @param   {import('express').NextFunction} next - Forwards CastError (400) to errorHandler.
+ * @returns {Promise<import('express').Response|void>}
+ */
+async function getParcelProof(req, res, next) {
+  try {
+    const parcel = await Parcel.findById(req.params.id).select('customerId trackingId status').lean();
+    if (!parcel) {
+      return res.status(404).json({
+        success: false,
+        message: 'Parcel not found.',
+      });
+    }
+
+    const isOwner = parcel.customerId.toString() === req.user.id;
+    const isPrivileged = req.user.role === 'agent' || req.user.role === 'admin';
+    if (!isOwner && !isPrivileged) {
+      return res.status(403).json({
+        success: false,
+        message: 'Forbidden. You are not authorized to view delivery proof for this parcel.',
+      });
+    }
+
+    const [deliveryProof, detailedTimeline] = await Promise.all([
+      DeliveryProof.findOne({ parcelId: parcel._id })
+        .select('receiverName deliveryNotes verifiedAt')
+        .lean(),
+      TrackingEvent.find({ parcelId: parcel._id })
+        .sort({ createdAt: 1 })
+        .select('status location remarks updatedByRole createdAt')
+        .lean(),
+    ]);
+
+    return res.status(200).json({
+      success: true,
+      trackingId: parcel.trackingId,
+      status: parcel.status,
+      deliveryProof: deliveryProof || null,
+      timeline: detailedTimeline,
     });
   } catch (error) {
     return next(error);
@@ -341,9 +446,9 @@ async function cancelParcel(req, res, next) {
  *
  * Atomically advances a parcel's delivery status strictly one step forward
  * along the canonical sequence: booked -> in-transit -> out-for-delivery ->
- * delivered. Supports optional remarks, receiverName, and deliveryNotes fields
- * (while keeping plain { status } payloads 100% valid), recording both a
- * TrackingEvent milestone and optional DeliveryProof on final delivery.
+ * delivered. Validates all optional remarks and ePOD fields BEFORE performing
+ * any database update and compensates with a status rollback if proof saving
+ * ever fails unexpectedly, keeping parcel status and delivery proof consistent.
  *
  * @param   {import('express').Request}      req  - Agent-authorized request with params.id and body.status.
  * @param   {import('express').Response}     res  - Returns 200 with updated parcel, 400 on invalid/concurrent transition, 404 if missing.
@@ -366,6 +471,19 @@ async function updateParcelStatus(req, res, next) {
       });
     }
 
+    const optionalErrors = validateStatusOptionalFields({
+      remarks,
+      receiverName,
+      deliveryNotes,
+    });
+    if (optionalErrors.length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: optionalErrors.join(' '),
+        errors: optionalErrors,
+      });
+    }
+
     const nextIndex = PARCEL_STATUS_FLOW.indexOf(requestedStatus);
     if (nextIndex <= 0) {
       const exists = await Parcel.findById(req.params.id).select('status').lean();
@@ -381,6 +499,25 @@ async function updateParcelStatus(req, res, next) {
       });
     }
 
+    const trimmedReceiver = typeof receiverName === 'string' ? receiverName.trim() : '';
+    const trimmedNotes = typeof deliveryNotes === 'string' ? deliveryNotes.trim() : '';
+    const hasEpodPayload =
+      requestedStatus === 'delivered' && (Boolean(trimmedReceiver) || Boolean(trimmedNotes));
+
+    if (hasEpodPayload) {
+      const proofCandidate = new DeliveryProof({
+        parcelId: req.params.id,
+        trackingId: 'PENDING_VALIDATION',
+        agentId: req.user.id,
+        receiverName: trimmedReceiver,
+        deliveryNotes: trimmedNotes,
+      });
+      const proofValidationError = proofCandidate.validateSync();
+      if (proofValidationError) {
+        return next(proofValidationError);
+      }
+    }
+
     const expectedCurrentStatus = PARCEL_STATUS_FLOW[nextIndex - 1];
     const updatedParcel = await Parcel.findOneAndUpdate(
       {
@@ -391,75 +528,74 @@ async function updateParcelStatus(req, res, next) {
       { new: true }
     ).populate('originHubId', 'name city');
 
-    if (updatedParcel) {
-      let locationLabel = updatedParcel.destinationCity;
-      if (requestedStatus === 'in-transit' && updatedParcel.originHubId) {
-        locationLabel = `In Transit from ${updatedParcel.originHubId.city} toward ${updatedParcel.destinationCity}`;
-      } else if (requestedStatus === 'out-for-delivery') {
-        locationLabel = `${updatedParcel.destinationCity} Delivery Hub`;
-      } else if (requestedStatus === 'delivered') {
-        locationLabel = `${updatedParcel.destinationCity} (Recipient Doorstep)`;
+    if (!updatedParcel) {
+      const existingParcel = await Parcel.findById(req.params.id).select('status').lean();
+      if (!existingParcel) {
+        return res.status(404).json({
+          success: false,
+          message: 'Parcel not found.',
+        });
       }
 
-      const defaultRemark =
-        requestedStatus === 'delivered' && receiverName
-          ? `Delivered to ${String(receiverName).trim()}`
-          : `Status advanced to ${requestedStatus}`;
-
-      await recordTrackingEvent({
-        parcelId: updatedParcel._id,
-        trackingId: updatedParcel.trackingId,
-        status: requestedStatus,
-        location: locationLabel,
-        remarks:
-          typeof remarks === 'string' && remarks.trim()
-            ? remarks.trim()
-            : typeof deliveryNotes === 'string' && deliveryNotes.trim()
-              ? deliveryNotes.trim()
-              : defaultRemark,
-        updatedByRole: 'agent',
+      return res.status(400).json({
+        success: false,
+        message: `Invalid status transition from '${existingParcel.status}' to '${requestedStatus}'. Allowed sequential flow: ${PARCEL_STATUS_FLOW.join(' -> ')}.`,
       });
+    }
 
-      let savedProof = null;
-      if (
-        requestedStatus === 'delivered' &&
-        ((typeof receiverName === 'string' && receiverName.trim()) ||
-          (typeof deliveryNotes === 'string' && deliveryNotes.trim()))
-      ) {
+    let savedProof = null;
+    if (hasEpodPayload) {
+      try {
         savedProof = await DeliveryProof.findOneAndUpdate(
           { parcelId: updatedParcel._id },
           {
             $set: {
               trackingId: updatedParcel.trackingId,
               agentId: req.user.id,
-              receiverName: typeof receiverName === 'string' ? receiverName.trim() : '',
-              deliveryNotes: typeof deliveryNotes === 'string' ? deliveryNotes.trim() : '',
+              receiverName: trimmedReceiver,
+              deliveryNotes: trimmedNotes,
               verifiedAt: new Date(),
             },
           },
           { upsert: true, new: true, runValidators: true }
         ).lean();
+      } catch (proofSaveError) {
+        await Parcel.findOneAndUpdate(
+          { _id: updatedParcel._id, status: requestedStatus },
+          { $set: { status: expectedCurrentStatus } }
+        );
+        return next(proofSaveError);
       }
-
-      return res.status(200).json({
-        success: true,
-        message: `Parcel status updated to '${updatedParcel.status}'.`,
-        parcel: updatedParcel,
-        deliveryProof: savedProof,
-      });
     }
 
-    const existingParcel = await Parcel.findById(req.params.id).select('status').lean();
-    if (!existingParcel) {
-      return res.status(404).json({
-        success: false,
-        message: 'Parcel not found.',
-      });
+    let locationLabel = updatedParcel.destinationCity;
+    if (requestedStatus === 'in-transit' && updatedParcel.originHubId) {
+      locationLabel = `In Transit from ${updatedParcel.originHubId.city} toward ${updatedParcel.destinationCity}`;
+    } else if (requestedStatus === 'out-for-delivery') {
+      locationLabel = `${updatedParcel.destinationCity} Delivery Hub`;
+    } else if (requestedStatus === 'delivered') {
+      locationLabel = `${updatedParcel.destinationCity} (Recipient Doorstep)`;
     }
 
-    return res.status(400).json({
-      success: false,
-      message: `Invalid status transition from '${existingParcel.status}' to '${requestedStatus}'. Allowed sequential flow: ${PARCEL_STATUS_FLOW.join(' -> ')}.`,
+    const sanitizedRemark =
+      typeof remarks === 'string' && remarks.trim()
+        ? remarks.trim()
+        : `Status advanced to ${requestedStatus}`;
+
+    await recordTrackingEvent({
+      parcelId: updatedParcel._id,
+      trackingId: updatedParcel.trackingId,
+      status: requestedStatus,
+      location: locationLabel,
+      remarks: sanitizedRemark,
+      updatedByRole: 'agent',
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Parcel status updated to '${updatedParcel.status}'.`,
+      parcel: updatedParcel,
+      deliveryProof: savedProof,
     });
   } catch (error) {
     return next(error);
@@ -471,6 +607,7 @@ module.exports = {
   getMyParcels,
   listAllParcels,
   trackParcelByTrackingId,
+  getParcelProof,
   cancelParcel,
   updateParcelStatus,
 };

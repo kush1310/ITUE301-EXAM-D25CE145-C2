@@ -128,7 +128,7 @@ Every domain entity is modeled as distinct resource URIs (`/api/v1/auth/*`, `/ap
 | Build Configuration | Main JS Bundle File | Main JS Size (Raw) | Main JS Size (Gzip) | Separate `AgentPanel` Chunk |
 |---------------------|---------------------|--------------------|---------------------|-----------------------------|
 | Before Lazy Loading | `dist/assets/index-CVrEhxH8.js` | `314.97 kB` | `94.81 kB` | None (bundled in main chunk) |
-| After Lazy Loading (`React.lazy` + `Suspense`) | `dist/assets/index-CXkRXeGc.js` | `407.91 kB` | `115.53 kB` | `dist/assets/AgentPanel-CU3As1tN.js` (`8.65 kB` / `2.97 kB` gzip) + `AdminPanel-BeMO2yLQ.js` (`9.33 kB`) |
+| After Lazy Loading (`React.lazy` + `Suspense`) | `dist/assets/index-BhkZpRQT.js` | `407.91 kB` | `115.53 kB` | `dist/assets/AgentPanel-D8mU26nR.js` (`8.65 kB` / `2.96 kB` gzip) + `AdminPanel-CCb45obt.js` (`9.34 kB`) |
 
 ---
 
